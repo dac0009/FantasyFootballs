@@ -1,5 +1,6 @@
 import { EditableText } from "../components/Editorial";
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Band, Empty, ErrorState, Loading, Metric, OwnerLink } from "../components/primitives";
 import { useCurrent, useMatchups } from "../lib/data";
 import { simulateScenario, type Picks } from "../lib/playoffScenario";
@@ -13,6 +14,7 @@ export default function Playoffs() {
   return <div className="shell" style={{ paddingTop: "2rem" }}>
     <div className="section-kicker">The postseason / Scenario explorer</div>
     <h1><EditableText id="site.playoffs.fd90ffab10" fallback="Playoff explorer"/></h1>
+    <p className="prose-narrow" style={{ marginTop: "0.6rem" }}><Link to="/playoff-race" className="link-quiet">Watch it as a race: replay the season, see who&rsquo;s mathematically out, and rig the rest of the schedule &rarr;</Link></p>
     {current.data.playoff_picture ? <Explorer current={current.data} games={schedule.data} picture={current.data.playoff_picture} /> :
       <Empty>Playoff estimates are unavailable for this data snapshot. The next analytics refresh will calculate them if a playoff format is configured.</Empty>}
   </div>;

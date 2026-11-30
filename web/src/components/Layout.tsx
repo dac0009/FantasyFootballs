@@ -11,6 +11,8 @@ interface NavItem {
   to: string;
   label: string;
   end?: boolean;
+  /** Only shown in the desktop bar when there is room for it (always in the menu). */
+  roomy?: boolean;
 }
 
 const NAV: NavItem[] = [
@@ -20,6 +22,7 @@ const NAV: NavItem[] = [
   { to: "/wheel", label: "The Wheel" },
   { to: "/season", label: "Standings" },
   { to: "/playoffs", label: "Playoff explorer" },
+  { to: "/playoff-race", label: "Playoff race", roomy: true },
   { to: "/records", label: "Records" },
   { to: "/owners", label: "Owners" },
 ];
@@ -71,7 +74,7 @@ export function Layout({ meta, children }: { meta: Meta | null; children: ReactN
                 key={item.to}
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) => `nav-item${isActive ? " nav-item-active" : ""}`}
+                className={({ isActive }) => `nav-item${item.roomy ? " nav-item-roomy" : ""}${isActive ? " nav-item-active" : ""}`}
               >
                 {item.label}
               </NavLink>
@@ -199,6 +202,7 @@ export function Layout({ meta, children }: { meta: Meta | null; children: ReactN
         .nav-item-quiet { color: var(--ink-faint); font-size: 0.79rem; }
         .nav-sep { width: 1px; height: 0.95rem; background: var(--rule); align-self: center; }
         .nav-item-active { color: var(--ink); border-bottom-color: var(--ember); }
+        @media (max-width: 1199px) { .main-nav .nav-item-roomy { display: none; } }
         @media (min-width: 980px) {
           .main-nav { display: flex; }
           .nav-toggle { display: none; }
