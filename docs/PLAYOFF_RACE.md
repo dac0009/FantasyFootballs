@@ -31,7 +31,7 @@ It reads only files the pipeline already publishes (`current.json`, `matchups.js
 | On the page | Source | Label used |
 |---|---|---|
 | Standings race positions | Rebuilt per week from completed games. One road marker per win (ties = half). | "Standings race" |
-| Seed order and tiebreaks | Division leaders take seeds 1–2, then record; ties by head-to-head among the tied teams, then points for. Reproduces ESPN's 2026 seeds exactly (tested). Not verified for older seasons, so the page only covers the current one. | "Seed", "H2H edge", "Points edge" |
+| Seed order and tiebreaks | Division leaders take seeds 1–2, then record; ties by head-to-head among the tied teams, then division record (same-division ties), then points for. Reproduces ESPN's 2026 seeds exactly (tested). Not verified for older seasons, so the page only covers the current one. | "Seed", "H2H edge", "Points edge" |
 | Divisions | Not in ESPN's public payload; inferred from the schedule (division rivals meet twice). Only accepted when the twice-met pairs form equal, complete groups; otherwise the page runs without divisions. | — |
 | Playoff and bye odds | The shared simulator in `lib/playoffScenario.ts` (same model, seed and 3,000 runs as the Playoff explorer), called with the league's division and head-to-head rules. | "x% in 3,000 simulations" |
 | Clinched / eliminated | Exact: every win/loss combination of the remaining games (≤ 20 undecided games; 262,144 with three weeks left). Ties on wins are assumed to go against a team for a clinch and in its favour for an elimination, because future points are unknown. With more games left, a simpler bound that is also never wrong. | "Clinched", "Eliminated" only when proven; otherwise "Racing", "Long shot" (< 10% in sims) or "Virtually in" (≥ 99.5% but not proven) |
@@ -41,9 +41,9 @@ It reads only files the pipeline already publishes (`current.json`, `matchups.js
 
 Two things worth knowing:
 
-* **The explorer and homepage odds ignore divisions and head-to-head**, so their bye odds differ
-  from this page's. The explorer itself is unchanged; `simulateScenario` only applies the league
-  rules when the new optional `rules` argument is passed.
+* **Self-check.** Every load compares the rebuilt seeds with ESPN's published `playoff_seed`. If
+  they disagree (a rule we haven't seen yet), the page stops calling anyone clinched or eliminated
+  and says so. This is how the division-record tiebreak was found after Week 12.
 * **A tied game** is not enumerated. When every current win total is whole (true unless a game has
   been tied this season) a tie can't change any verdict; this is checked by brute force in the
   tests. If a tie is ever on the books, the page falls back to the simple bound.
