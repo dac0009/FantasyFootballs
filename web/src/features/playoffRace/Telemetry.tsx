@@ -88,6 +88,7 @@ export function PitReport({ model, odds, ownerId, onClose }: { model: RaceModel;
   const rec = (id: string) => { const r = model.snapshots[model.snapshots.length - 1].table.find(x => x.ownerId === id); return r ? recordOf(r) : ""; };
   const quip = pitQuip({ ownerId, status: verdict, odds: o?.odds ?? null, seed: row.seed, luck: s.schedule_luck, allPlayPct: s.all_play_win_pct, winPct: s.win_pct ?? 0, pfRank, streak: s.current_streak });
   const tieNote = row.tiebreakOverNext === "head-to-head" ? "Ahead of the team below on head-to-head." :
+    row.tiebreakOverNext === "division-record" ? "Ahead of the team below on division record." :
     row.tiebreakOverNext === "points" ? "Ahead of the team below on total points." :
     row.tiebreakOverNext === "division" ? "Seeded up as a division leader." : null;
   return (

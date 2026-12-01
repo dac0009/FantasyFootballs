@@ -4,6 +4,7 @@ import { BrowserRouter, HashRouter } from "react-router-dom";
 import { EditorialProvider } from "./components/Editorial";
 import App from "./App";
 import "./styles/app.css";
+import "./styles/poster.css";
 
 // A single-file build has no server to rewrite URLs, so it routes on the hash.
 // The deployed site uses real paths plus the 404.html fallback.

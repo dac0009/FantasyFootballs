@@ -49,7 +49,7 @@ export interface RankedLine extends TeamLine {
   seed: number;              // 1-based, under the league rules
   divisionLeader: boolean;
   /** Why this team sits above the next team when they have the same record. */
-  tiebreakOverNext: "head-to-head" | "points" | "division" | null;
+  tiebreakOverNext: "head-to-head" | "division-record" | "points" | "division" | null;
   gamesBack: number;         // behind the 6th-place (last playoff) team; negative = ahead
 }
 
@@ -151,7 +151,7 @@ export function rankTable(lines: TeamLine[], games: Matchup[], week: number, rul
   if (division) {
     const groups = new Map<number, number[]>();
     lines.forEach((l, i) => { if (l.division != null) groups.set(l.division, [...(groups.get(l.division) ?? []), i]); });
-    for (const members of groups.values()) leaders.add(orderGroup(members, wins, pf, ids, ledger)[0]);
+    for (const members of groups.values()) leaders.add(orderGroup(members, wins, pf, ids, ledger, division)[0]);
   }
   const cutIdx = order[Math.min(rules.playoffTeams, order.length) - 1];
   const ranked = order.map((i, k): RankedLine => ({
@@ -162,9 +162,19 @@ export function rankTable(lines: TeamLine[], games: Matchup[], week: number, rul
     const a = ranked[k], b = ranked[k + 1];
     if (a.divisionLeader && !b.divisionLeader && a.wins <= b.wins) a.tiebreakOverNext = "division";
     else if (a.wins === b.wins)
-      a.tiebreakOverNext = ledger && h2hEdge(ledger, ids.indexOf(a.ownerId), ids.indexOf(b.ownerId)) ? "head-to-head" : "points";
+      a.tiebreakOverNext = ledger && h2hEdge(ledger, ids.indexOf(a.ownerId), ids.indexOf(b.ownerId)) ? "head-to-head"
+      : ledger && a.division != null && a.division === b.division && divisionEdge(ledger, lines, ids.indexOf(a.ownerId), ids.indexOf(b.ownerId)) ? "division-record" : "points";
   }
   return ranked;
+}
+
+function divisionEdge(ledger: H2HLedger, lines: TeamLine[], a: number, b: number): boolean {
+  const pctOf = (t: number) => {
+    let w = 0, g = 0;
+    lines.forEach((l, u) => { if (u !== t && l.division === lines[t].division) { w += ledger.wins[t * ledger.n + u]; g += ledger.games[t * ledger.n + u]; } });
+    return g ? w / g : 0.5;
+  };
+  return pctOf(a) !== pctOf(b);
 }
 
 function h2hEdge(ledger: H2HLedger, a: number, b: number): boolean {

@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { EditableText } from "./Editorial";
 import { METRICS } from "../lib/metricDefinitions";
+
+function slugify(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "title";
+}
 
 export function Band({
   title,
@@ -13,11 +18,19 @@ export function Band({
   action?: ReactNode;
   id?: string;
 }) {
+  const { pathname } = useLocation();
+  // Plain, number-free headings and notes are editable in place. The key is
+  // the page plus the default wording, so it stays put as data changes.
+  const page = pathname.split("/").filter(Boolean)[0] ?? "home";
+  const editable = (text: ReactNode, part: string) =>
+    typeof text === "string" && !/\d/.test(text)
+      ? <EditableText id={`band.${page}.${slugify(text)}${part}`} fallback={text} />
+      : text;
   return (
     <div className="band" id={id}>
       <div className="band-head">
-        <h2 className="band-title">{title}</h2>
-        {action ?? (note ? <p className="band-note">{note}</p> : null)}
+        <h2 className="band-title">{editable(title, "")}</h2>
+        {action ?? (note ? <p className="band-note">{editable(note, ".note")}</p> : null)}
       </div>
       <hr className="yardline" aria-hidden="true" />
     </div>

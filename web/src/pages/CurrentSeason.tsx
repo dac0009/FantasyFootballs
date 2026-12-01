@@ -1,4 +1,6 @@
 import { EditableText } from "../components/Editorial";
+import { RecordsHub } from "../components/RecordsHub";
+import { useLocation } from "react-router-dom";
 import { ScoreRanking } from "../components/charts/ScoreRanking";
 import { StandingsTable } from "../components/StandingsTable";
 import { AboveAverageGrid } from "../components/AboveAverage";
@@ -19,6 +21,7 @@ export default function CurrentSeason({ meta }: { meta: Meta }) {
 
 /** Shared by the current-season page and each archived season page. */
 export function SeasonAnalytics({ data, title }: { data: SeasonPayload; title: string }) {
+  const { pathname } = useLocation();
   const { standings, weekly_series, meta: seasonMeta } = data;
   const teams = standings.map((r) => r.team_name ?? r.owner_id);
 
@@ -73,8 +76,9 @@ export function SeasonAnalytics({ data, title }: { data: SeasonPayload; title: s
       <p className="prose-narrow" style={{ marginTop: "0.6rem" }}>
         {seasonMeta.team_count} teams, {seasonMeta.regular_season_weeks}-week regular season
         {seasonMeta.playoff_team_count ? `, ${seasonMeta.playoff_team_count}-team playoff` : ""}.
-        {" "}Regular-season statistics.
+        {" "}<EditableText id="current-season.intro" fallback="Regular-season statistics. The playoff picture lives in the Playoff Race." />
       </p>
+      {pathname === "/season" ? <RecordsHub /> : null}
 
       <Band title={<EditableText id="site.current-season.309540999a" fallback="Standings and advanced metrics"/>}  note={<EditableText id="site.current-season.72d75f378e" fallback="Switch views, or sort any column"/>}  />
       <StandingsTable rows={standings} season={data.season} />

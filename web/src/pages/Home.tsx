@@ -1,14 +1,17 @@
-import { EditableText, EditableSection } from "../components/Editorial";
+import { EditableText, EditableSection, useEditorial } from "../components/Editorial";
 import { ScoreRanking } from "../components/charts/ScoreRanking";
 import { Link } from "react-router-dom";
 import { GameOfWeekPanel } from "../components/GameOfWeekPanel";
 import { MatchupPreviewCard, PreviewLegend } from "../components/MatchupPreview";
-import { PlayoffPicture } from "../components/PlayoffPicture";
+import { PosterHero } from "../components/PosterHero";
 import { Scoreboard } from "../components/Scoreboard";
 import { ShareButton } from "../components/ShareButton";
 import { Band, Empty, ErrorState, Figure, Loading, OwnerLink, WeekLink } from "../components/primitives";
+import { Vehicle } from "../features/playoffRace/vehicles";
+import { cleanName } from "../features/playoffRace/copy";
 import { useCurrent, useGameOfWeek } from "../lib/data";
 import { points } from "../lib/format";
+import { bySeason, coverSrc, mergeIssues, storedIssues, useIssues, weekLabel } from "../lib/recaps";
 import type { CurrentPayload, Meta } from "../lib/types";
 
 /**
@@ -19,8 +22,8 @@ export default function Home({ meta }: { meta: Meta }) {
   const current = useCurrent();
   const gotw = useGameOfWeek();
 
-  if (current.state === "loading") return <Loading what="this week" />;
-  if (current.state === "error") return <ErrorState error={current.error} what="This week" />;
+  if (current.state === "loading") return <div className="shell"><Loading what="this week" /></div>;
+  if (current.state === "error") return <div className="shell"><ErrorState error={current.error} what="This week" /></div>;
 
   const data = current.data;
   const week = data.week;
@@ -30,42 +33,34 @@ export default function Home({ meta }: { meta: Meta }) {
   const siteUrl = typeof window !== "undefined" ? window.location.origin + import.meta.env.BASE_URL : "";
 
   return (
-    <div className="shell" style={{ paddingTop: "2rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "1rem", flexWrap: "wrap" }}>
-        <div>
-          <p style={{ color: "var(--ink-faint)", fontSize: "0.84rem", margin: 0, fontStyle: "italic", fontFamily: "var(--font-display)" }}>
-            The {data.season} season, {meta.league.name}
-          </p>
-          <h1 style={{ fontSize: "clamp(1.8rem, 5vw, 2.6rem)", marginTop: "0.25rem" }}>
-            <EditableText id="home.headline" fallback={week ? `Week ${week.week} is in the books${data.upcoming_week ? ` — week ${data.upcoming_week} next` : ''}` : 'Preseason'}/>
-          </h1>
+    <div className="shell">
+      <PosterHero
+        kicker={<><b>{week ? `Week ${week.week}` : "Preseason"}</b>The {data.season} season · {meta.league.name}</>}
+        title={<EditableText id="home.headline" fallback={week ? `Week ${week.week} is in the books${data.upcoming_week ? ` — week ${data.upcoming_week} next` : ""}` : "Preseason"} />}
+      >
+        <EditableText id="home.intro" fallback="" as="p" className="poster-deck" />
+        <div className="poster-actions">
+          <Link to="/playoff-race" className="pill pill-hot"><EditableText id="home.cta.race" fallback="Watch the Playoff Race →" /></Link>
+          <ShareButton title={`${meta.league.name} \u2014 Week ${week?.week ?? ""}`} text={shareText(data, meta)} url={siteUrl} />
         </div>
-        <ShareButton
-          title={`${meta.league.name} \u2014 Week ${week?.week ?? ""}`}
-          text={shareText(data, meta)}
-          url={siteUrl}
-        />
-      </div>
+      </PosterHero>
 
-      <EditableText id="home.intro" fallback="" as="p"/>
-      <EditableText id="home.announcement" fallback="" as="p"/>
-      <p><Link to="/playoffs" className="pill" style={{display:"inline-block",textDecoration:"none",marginTop:"1rem"}}>Open playoff explorer →</Link></p>
+      <EditableText id="home.announcement" fallback="" as="div" className="home-bulletin" />
 
-      {picture ? (
+      <div className="home-columns">
         <EditableSection id="section.home.playoffs">
-          <Band
-            title={<EditableText id="site.home.66d5b26fa7" fallback="Playoff picture"/>}
-            note={`After week ${picture.as_of_week}, ${picture.remaining_regular_season_games} games left`}
-          />
-          <PlayoffPicture picture={picture} />
+          <RaceTeaser data={data} />
         </EditableSection>
-      ) : null}
+        <EditableSection id="section.home.recap">
+          <LatestRecap />
+        </EditableSection>
+      </div>
 
       {previews.length || pick ? (
         <EditableSection id="section.home.previews">
           <Band
-            title={`Week ${picture?.next_week ?? pick?.week ?? data.upcoming_week} preview`}
-            note={previews.length ? "Ordered by how much each game moves the playoff picture" : undefined}
+            title={<>Week {picture?.next_week ?? pick?.week ?? data.upcoming_week} <EditableText id="home.previews.title" fallback="preview" /></>}
+            note={previews.length ? <EditableText id="home.previews.note" fallback="Ordered by how much each game moves the playoff picture" /> : undefined}
           />
           <div className="home-split" style={{ marginTop: "0.4rem" }}>
             {previews.length ? (
@@ -84,38 +79,22 @@ export default function Home({ meta }: { meta: Meta }) {
       {week ? (
         <EditableSection id="section.home.results">
           <Band
-            title={`Week ${week.week} results`}
+            title={<>Week {week.week} <EditableText id="home.results.title" fallback="results" /></>}
             action={
               <p className="band-note">
                 <WeekLink season={data.season} week={week.week}>
-                  Full breakdown and player highlights
+                  <EditableText id="home.results.link" fallback="Full breakdown and player highlights" />
                 </WeekLink>
               </p>
             }
           />
           <div className="home-figures">
-            <Figure
-              value={points(week.summary.high?.score, 1)}
-              label={
-                <>
-                  High,
-                  <OwnerLink ownerId={week.summary.high?.owner_id}>{week.summary.high?.team_name}</OwnerLink>
-                </>
-              }
-              size="1.6rem"
-            />
-            <Figure
-              value={points(week.summary.low?.score, 1)}
-              label={
-                <>
-                  Low,
-                  <OwnerLink ownerId={week.summary.low?.owner_id}>{week.summary.low?.team_name}</OwnerLink>
-                </>
-              }
-              size="1.6rem"
-            />
-            <Figure value={points(week.summary.league_mean, 1)} label="League average" size="1.6rem" />
-            <Figure value={points(week.summary.closest_game?.margin, 2)} label="Closest margin" size="1.6rem" />
+            <Figure value={points(week.summary.high?.score, 1)} size="1.9rem"
+              label={<>High, <OwnerLink ownerId={week.summary.high?.owner_id}>{week.summary.high?.team_name}</OwnerLink></>} />
+            <Figure value={points(week.summary.low?.score, 1)} size="1.9rem"
+              label={<>Low, <OwnerLink ownerId={week.summary.low?.owner_id}>{week.summary.low?.team_name}</OwnerLink></>} />
+            <Figure value={points(week.summary.league_mean, 1)} label="League average" size="1.9rem" />
+            <Figure value={points(week.summary.closest_game?.margin, 2)} label="Closest margin" size="1.9rem" />
           </div>
           <ScoreRanking rows={week.matchups.filter(m=>m.completed && !m.is_bye).flatMap(m=>[
             {id:m.home_owner_id!,name:m.home_team_name ?? "Home",score:m.home_score ?? 0},
@@ -128,9 +107,7 @@ export default function Home({ meta }: { meta: Meta }) {
       ) : (
         <Empty>
           No completed games yet this season. The{" "}
-          <Link to="/seasons" className="link-quiet">
-            archive
-          </Link>{" "}
+          <Link to="/seasons" className="link-quiet">archive</Link>{" "}
           has every result since {meta.seasons[0]}.
         </Empty>
       )}
@@ -138,22 +115,15 @@ export default function Home({ meta }: { meta: Meta }) {
       {data.milestones.length ? (
         <EditableSection id="section.home.milestones">
           <Band title={<EditableText id="site.home.6a2e3939ab" fallback="Into the record book"/>}  note={<EditableText id="site.home.bca763cdb7" fallback="All-time lists this week's results entered"/>}  />
-          <ul style={{ listStyle: "none", padding: 0, margin: "0.8rem 0 0", display: "grid", gap: "0.7rem" }}>
+          <ul className="home-milestones">
             {data.milestones.map((milestone, index) => (
-              <li
-                key={`${milestone.kind}-${index}`}
-                style={{ display: "grid", gridTemplateColumns: "2.6rem 1fr", gap: "0.8rem", alignItems: "baseline" }}
-              >
-                <span className="figure" style={{ fontSize: "1.2rem", color: "var(--color-brass)" }}>
-                  #{milestone.rank}
-                </span>
+              <li key={`${milestone.kind}-${index}`}>
+                <span className="home-milestone-rank">#{milestone.rank}</span>
                 <span>
                   <Link to={milestone.record_id ? `/records#${milestone.record_id}` : "/records"} className="link-quiet">
                     {milestone.headline}
                   </Link>
-                  <span style={{ color: "var(--color-low)", display: "block", fontSize: "0.84rem" }}>
-                    {milestone.detail}
-                  </span>
+                  <span className="home-milestone-detail">{milestone.detail}</span>
                 </span>
               </li>
             ))}
@@ -161,24 +131,107 @@ export default function Home({ meta }: { meta: Meta }) {
         </EditableSection>
       ) : null}
 
-      <p style={{ marginTop: "2.6rem" }}>
-        <Link to="/season" className="link-quiet">
-          Full standings and season analytics
-        </Link>
-      </p>
-
       <style>{`
-        .home-figures {
-          display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem 1rem;
-          margin-top: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--color-line-soft);
+        .home-bulletin {
+          display: block; background: var(--ink); color: var(--paper-light); border: 3px solid var(--ink);
+          box-shadow: 4px 4px 0 var(--red); padding: 1rem 1.2rem 1rem 1.2rem; margin: 0 0 1.6rem;
+          white-space: pre-line; font-size: .95rem; position: relative;
         }
+        .home-bulletin::before {
+          content: "Bulletin"; display: block; font: 400 1.25rem/1 var(--font-poster); text-transform: uppercase;
+          color: var(--mustard); letter-spacing: .04em; margin-bottom: .55rem;
+        }
+        .home-columns { display: grid; gap: 1.4rem; align-items: start; }
+        @media (min-width: 900px) { .home-columns { grid-template-columns: 1.35fr 1fr; } }
+        .home-figures {
+          display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1rem; padding-bottom: 1rem;
+        }
+        .home-figures > * { background: var(--paper-light); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .7rem .8rem; }
         @media (min-width: 760px) { .home-figures { grid-template-columns: repeat(4, 1fr); } }
         .home-split { display: grid; gap: 1.6rem; margin-top: 1rem; }
-        @media (min-width: 1000px) {
-          .home-split { grid-template-columns: 1.25fr 1fr; align-items: start; gap: 2.4rem; }
-        }
+        @media (min-width: 1000px) { .home-split { grid-template-columns: 1.25fr 1fr; align-items: start; gap: 2.4rem; } }
+        .home-milestones { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; gap: .7rem; }
+        .home-milestones li { display: grid; grid-template-columns: 3rem 1fr; gap: .8rem; align-items: baseline; }
+        .home-milestone-rank { font: 400 1.4rem/1 var(--font-poster); color: var(--red); }
+        .home-milestone-detail { color: var(--ink-faint); display: block; font-size: .84rem; }
+        .race-teaser { padding: 0; overflow: hidden; }
+        .race-teaser-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1rem .6rem; }
+        .race-teaser-head h2 { font: 400 1.6rem/1 var(--font-poster); text-transform: uppercase; color: var(--mustard); transform: skewX(-6deg); margin: 0; }
+        .race-teaser ol { list-style: none; margin: 0; padding: 0 1rem .6rem; }
+        .race-teaser li { display: grid; grid-template-columns: 1.6rem 64px 1fr auto; gap: .6rem; align-items: center; padding: .28rem 0; border-bottom: 1px solid #ffffff1f; font-size: .86rem; }
+        .race-teaser li.is-cut { border-bottom: 3px dashed var(--mustard); }
+        .race-teaser li b { font: 400 1.1rem/1 var(--font-poster); color: var(--mustard); }
+        .race-teaser li svg { width: 64px; height: 36px; }
+        .race-teaser li a { color: var(--paper-light); text-decoration: none; font-weight: 600; }
+        .race-teaser li a:hover { color: var(--mustard); }
+        .race-teaser li small { color: #c8bfa9; font-variant-numeric: tabular-nums; }
+        .race-teaser-foot { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .7rem 1rem .9rem; background: #ffffff0d; font-size: .76rem; color: #c8bfa9; flex-wrap: wrap; }
+        .recap-teaser { display: grid; gap: .8rem; }
+        .recap-teaser-cover { display: block; border: 3px solid var(--ink); background: var(--ink); aspect-ratio: 8.5 / 11; max-height: 280px; overflow: hidden; }
+        .recap-teaser-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+        .recap-teaser-cover span { display: grid; place-items: center; height: 100%; min-height: 160px; color: var(--mustard); font: 400 2rem var(--font-poster); text-transform: uppercase; }
+        .recap-teaser h2 { font-size: 1.5rem; margin: 0; }
+        .recap-teaser p { margin: 0; color: var(--ink-soft); font-size: .9rem; }
+        @media (min-width: 560px) and (max-width: 899px) { .recap-teaser { grid-template-columns: 180px 1fr; align-items: start; } }
       `}</style>
     </div>
+  );
+}
+
+/** The playoff race at a glance: ESPN's current seeds, with the line drawn. */
+function RaceTeaser({ data }: { data: CurrentPayload }) {
+  const rows = [...data.standings].filter(s => s.playoff_seed != null).sort((a, b) => (a.playoff_seed ?? 99) - (b.playoff_seed ?? 99));
+  const cut = data.playoff_picture?.playoff_teams ?? data.playoff_team_count ?? 6;
+  if (!rows.length) return null;
+  return (
+    <section className="poster-card poster-card-dark race-teaser" aria-labelledby="home-race">
+      <div className="race-teaser-head">
+        <h2 id="home-race"><EditableText id="home.race.title" fallback="The Race to the Playoffs" /></h2>
+        <span className="section-kicker">Seeds · after week {data.latest_completed_week}</span>
+      </div>
+      <ol>
+        {rows.slice(0, cut + 2).map(s => (
+          <li key={s.owner_id} className={s.playoff_seed === cut ? "is-cut" : ""}>
+            <b>{s.playoff_seed}</b>
+            <svg viewBox="-66 -70 132 76" aria-hidden="true"><Vehicle ownerId={s.owner_id} /></svg>
+            <Link to={`/owners/${s.owner_id}`}>{cleanName(s.team_name)}</Link>
+            <small>{s.record}</small>
+          </li>
+        ))}
+      </ol>
+      <div className="race-teaser-foot">
+        <span><EditableText id="home.race.note" fallback="Dashed line = the playoff cut. Replay the season, see who's mathematically done, and rig the rest of the schedule." /></span>
+        <Link to="/playoff-race" className="pill pill-hot">Enter the race →</Link>
+      </div>
+    </section>
+  );
+}
+
+/** The newest issue of the league magazine. */
+function LatestRecap() {
+  const manifest = useIssues();
+  const { documents } = useEditorial();
+  const stored = storedIssues(documents);
+  const issues = mergeIssues(manifest.state === "ready" ? manifest.data : [], stored);
+  const latest = bySeason(issues)[0]?.issues[0];
+  return (
+    <section className="poster-card recap-teaser" aria-labelledby="home-recap">
+      <p className="section-kicker" style={{ margin: 0 }}><EditableText id="home.recap.kicker" fallback="Latest recap" /></p>
+      {latest ? (
+        <>
+          <Link to={`/recaps/${latest.slug}`} className="recap-teaser-cover" aria-hidden="true" tabIndex={-1}>
+            {coverSrc(latest) ? <img src={coverSrc(latest)!} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span>{weekLabel(latest)}</span>}
+          </Link>
+          <div style={{ display: "grid", gap: ".5rem" }}>
+            <h2 id="home-recap"><Link to={`/recaps/${latest.slug}`} className="link-quiet">{latest.title || weekLabel(latest)}</Link></h2>
+            <p>{latest.season} · {weekLabel(latest)}{latest.dek ? ` · ${latest.dek}` : ""}</p>
+            <p><Link to="/recaps" className="link-quiet"><EditableText id="home.recap.all" fallback="Every issue in the archive →" /></Link></p>
+          </div>
+        </>
+      ) : (
+        <p id="home-recap">{manifest.state === "loading" ? "Loading the latest issue…" : <><EditableText id="home.recap.none" fallback="No recaps posted yet." /> <Link to="/recaps" className="link-quiet">Recap archive →</Link></>}</p>
+      )}
+    </section>
   );
 }
 

@@ -1,4 +1,6 @@
 import { EditableText } from "../components/Editorial";
+import { PageOpener } from "../components/PosterHero";
+import { RecordsHub } from "../components/RecordsHub";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Band, Empty, ErrorState, Loading, OwnerLink, WeekLink } from "../components/primitives";
@@ -45,13 +47,11 @@ export default function Records() {
   if (book.state === "error") return <ErrorState error={book.error} what="The record book" />;
 
   return (
-    <div className="shell" style={{ paddingTop: "2.2rem" }}>
-      <h1 style={{ fontSize: "clamp(1.8rem, 5vw, 2.6rem)" }}><EditableText id="site.records.25bf322f41" fallback="Record book"/></h1>
-      <p className="prose-narrow" style={{ marginTop: "0.6rem" }}>
-        Every all-time list, with enough context on each entry to understand it: who held it, in
-        which season and week, and against whom. Career and season records aggregate by{" "}
-        <strong>owner</strong>, so a team rename never splits a record.
-      </p>
+    <div className="shell">
+      <PageOpener kicker={<EditableText id="records.kicker" fallback="The FFBFFL record book" />} title={<EditableText id="site.records.25bf322f41" fallback="Record book"/>}>
+        <EditableText as="p" id="records.intro" fallback="Every all-time list, with enough context on each entry to understand it: who held it, in which season and week, and against whom. Career and season records aggregate by owner, so a team rename never splits a record." />
+      </PageOpener>
+      <RecordsHub />
 
       <div className="record-controls">
         <div className="pill-row" role="group" aria-label="Record group">

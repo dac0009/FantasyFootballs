@@ -1,4 +1,6 @@
 import { Band } from "../components/primitives";
+import { EditableText } from "../components/Editorial";
+import { RecordsHub } from "../components/RecordsHub";
 import { METRICS } from "../lib/metricDefinitions";
 import { generatedAt } from "../lib/format";
 import type { Meta } from "../lib/types";
@@ -35,12 +37,11 @@ export default function Glossary({ meta }: { meta: Meta }) {
 
   return (
     <div className="shell" style={{ paddingTop: "2.2rem" }}>
-      <h1 style={{ fontSize: "clamp(1.9rem, 5vw, 2.8rem)" }}>Glossary</h1>
+      <h1 style={{ fontSize: "clamp(1.9rem, 5vw, 2.8rem)" }}><EditableText id="glossary.title" fallback="Glossary" /></h1>
       <p className="prose-narrow" style={{ marginTop: "0.6rem" }}>
-        League records and baseline estimates come from published ESPN data processed by the
-        Python pipeline. The playoff explorer runs additional simulations in your browser using
-        your selected winners; those scenarios never alter the official results.
+        <EditableText id="glossary.intro" fallback="League records and baseline estimates come from published ESPN data processed by the Python pipeline. The Playoff Race runs extra simulations in your browser when you rig future games; those scenarios never alter the official results." />
       </p>
+      <RecordsHub />
 
       <Band title="Ground rules" id="ground-rules" />
       <div className="prose-narrow" style={{ marginTop: "0.8rem" }}>

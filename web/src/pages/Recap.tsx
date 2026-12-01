@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { EditableText } from "../components/Editorial";
 import { useEditorial } from "../components/Editorial";
 import { ErrorState, Loading } from "../components/primitives";
 import { bySeason, coverSrc, mergeIssues, pdfHref, recapFile, storedIssues, useIssues, weekLabel } from "../lib/recaps";
@@ -43,7 +44,7 @@ export default function Recap() {
       <h1 className="issue-head">{issue.title}</h1>
       {issue.dek ? <p className="issue-dek">{issue.dek}</p> : null}
       <p className="issue-byline">
-        By Dominick Cifelli, Commissioner
+        <EditableText id="recap.byline" fallback="By Dominick Cifelli, Commissioner" />
         {issue.dateLabel ? ` · ${issue.dateLabel}` : ""}
         {issue.pages ? ` · ${issue.pages} ${issue.pages === 1 ? "page" : "pages"}` : ""}
       </p>

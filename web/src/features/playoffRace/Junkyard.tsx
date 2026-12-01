@@ -1,4 +1,5 @@
 import type { ScenarioRow } from "../../lib/playoffScenario";
+import { EditableText } from "../../components/Editorial";
 import { Vehicle } from "./vehicles";
 import { recordOf, remainingFor } from "./raceEngine";
 import { JUNK_CAPTIONS } from "./copy";
@@ -39,7 +40,7 @@ export function Junkyard({ model, odds }: { model: RaceModel; odds: Map<string, 
   return (
     <div className="pr-yard">
       <article className="pr-yard-zone zone-junk">
-        <header><h3>The Junkyard</h3><p>Mathematically eliminated. Proven, not projected.</p></header>
+        <header><h3><EditableText id="race.yard.junk.title" fallback="The Junkyard" /></h3><p><EditableText id="race.yard.junk.sub" fallback="Mathematically eliminated. Proven, not projected." /></p></header>
         <svg viewBox="0 0 900 300" className="pr-yard-scene" role="img" aria-label={eliminated.length ? `Wrecked cars: ${eliminated.map(r => name(r.ownerId)).join(", ")}` : "The junkyard is empty"}>
           <rect width="900" height="300" fill="#e4d4b2" />
           <path d="M0 250 Q220 236 450 252 T900 246 V300 H0 Z" fill="#b99c74" stroke="#1a1a1a" strokeWidth="3" />
@@ -69,7 +70,7 @@ export function Junkyard({ model, odds }: { model: RaceModel; odds: Map<string, 
       </article>
 
       <article className="pr-yard-zone zone-tow">
-        <header><h3>The Tow Hook</h3><p>Still alive, but under 10% in the model. Not eliminated.</p></header>
+        <header><h3><EditableText id="race.yard.tow.title" fallback="The Tow Hook" /></h3><p><EditableText id="race.yard.tow.sub" fallback="Still alive, but under 10% in the model. Not eliminated." /></p></header>
         <svg viewBox="0 0 900 220" className="pr-yard-scene" role="img" aria-label={longShots.length ? `Long shots on the tow hook: ${longShots.map(r => name(r.ownerId)).join(", ")}` : "Nobody on the tow hook"}>
           <rect width="900" height="220" fill="#e4d4b2" />
           <rect y="186" width="900" height="34" fill="#3a3330" />
@@ -96,7 +97,7 @@ export function Junkyard({ model, odds }: { model: RaceModel; odds: Map<string, 
       </article>
 
       <article className="pr-yard-zone zone-paddock">
-        <header><h3>The Paddock</h3><p>Playoff spot mathematically clinched.</p></header>
+        <header><h3><EditableText id="race.yard.paddock.title" fallback="The Paddock" /></h3><p><EditableText id="race.yard.paddock.sub" fallback="Playoff spot mathematically clinched." /></p></header>
         <svg viewBox="0 0 900 220" className="pr-yard-scene" role="img" aria-label={clinched.length ? `Clinched: ${clinched.map(r => name(r.ownerId)).join(", ")}` : "Nobody has clinched yet"}>
           <rect width="900" height="220" fill="#e4d4b2" />
           <rect y="186" width="900" height="34" fill="#3a3330" />

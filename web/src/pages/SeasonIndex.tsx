@@ -1,4 +1,5 @@
 import { EditableText } from "../components/Editorial";
+import { RecordsHub } from "../components/RecordsHub";
 import { Link } from "react-router-dom";
 import { Band, ErrorState, Loading, OwnerLink } from "../components/primitives";
 import { useSeasonIndex } from "../lib/data";
@@ -15,6 +16,7 @@ export default function SeasonIndex() {
     <div className="shell" style={{ paddingTop: "2.2rem" }}>
       <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.2rem)" }}><EditableText id="site.season-index.3f4b988f74" fallback="Season archive"/></h1>
       <p className="prose-narrow" style={{ marginTop: "0.6rem" }}><EditableText id="site.season-index.bcc04d7949" fallback="Every season the league has played, rebuilt from ESPN's own record. Open a season for its standings, full schedule, playoff bracket and week-by-week results."/></p>
+      <RecordsHub />
 
       <Band title={<EditableText id="site.season-index.27d882d46a" fallback="Seasons"/>}  note={`${ordered.length} seasons on record`} />
       <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>

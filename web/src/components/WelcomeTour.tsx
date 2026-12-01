@@ -22,8 +22,8 @@ function Tour({userId,ownerId,commissioner}:{userId:string;ownerId:string|null;c
   const steps=[
     {title:`Welcome, ${name}`,text:'This is your league profile. Your career record, owner card, and season history all start here.',path:profile},
     {title:'Make your profile yours',text:'Choose Edit profile to change your photo, display name, bio, league message, or card color. Publish changes saves to the live site. A preview or tab draft stays private.',path:profile},
-    {title:'Find your way around',text:'This week opens the league front page. Standings, Records, and Owners are in the navigation. On your phone, tap Menu for all pages. My profile always brings you back.',path:'/home'},
-    {title:'Explore the league',text:'In Playoff explorer, try picking future game winners to see how the outlook changes. Head to head compares owners. The Glossary explains the metrics.',path:'/playoffs'},
+    {title:'Find your way around',text:'Home is the league front page. Playoff Race, Records, Owners and Fourteen and Fantasy are in the navigation; Records also leads to the season archive, head to head and drafts. On your phone, tap Menu for all pages. My profile always brings you back.',path:'/home'},
+    {title:'Explore the league',text:'In the Playoff Race, replay the season, see who is mathematically out, and rig future games in the Alternate Universe Machine. Head to head compares owners. The Glossary explains the metrics.',path:'/playoff-race'},
     ...(commissioner?[{title:'Your commissioner desk',text:'Admin lets you edit every owner profile and site text. Visual editor reveals editable areas on each page. After publishing, Refresh saved content in Admin checks the saved versions in Supabase.',path:'/admin'}]:[]),
   ];
   useEffect(()=>{

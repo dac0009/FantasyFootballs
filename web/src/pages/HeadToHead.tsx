@@ -1,4 +1,5 @@
 import { EditableText } from "../components/Editorial";
+import { RecordsHub } from "../components/RecordsHub";
 import { useMemo, useState } from "react";
 import { currentOwners, currentRivalries, type RivalrySort } from "../lib/rivalries";
 import { useSearchParams } from "react-router-dom";
@@ -73,6 +74,7 @@ export default function HeadToHead() {
       <div className="section-kicker">The record book / Rivalries</div>
       <h1 style={{ fontSize: "clamp(2.4rem, 6vw, 3.7rem)" }}><EditableText id="site.head-to-head.c3d4740257" fallback="Head to head"/></h1>
       <p className="prose-narrow" style={{ marginTop: "0.6rem" }}><EditableText id="site.head-to-head.8e28804df6" fallback="Today’s owners, their entire shared history. Team names change; the series stays with the people who played it."/></p>
+      <RecordsHub />
 
       <div className="h2h-picker">
         <label>

@@ -21,6 +21,6 @@ export function GameOfWeekPanel({data}: {data:GameOfWeek}) {
 
     </> : <p className="prose-narrow">Detailed matchup estimates are unavailable in this snapshot.</p>}
 
-    <p style={{fontSize:'.82rem',marginBottom:0}}><Link to="/playoffs" className="link-quiet">Try your own playoff scenario</Link> · <RivalryLink a={pick.home_owner_id} b={pick.away_owner_id}>Head-to-head history</RivalryLink></p>
+    <p style={{fontSize:'.82rem',marginBottom:0}}><Link to="/playoff-race#pr-machine" className="link-quiet">Try your own playoff scenario</Link> · <RivalryLink a={pick.home_owner_id} b={pick.away_owner_id}>Head-to-head history</RivalryLink></p>
   </section>;
 }

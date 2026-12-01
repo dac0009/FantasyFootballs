@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RecordsHub } from "../components/RecordsHub";
 import { EditableText, useEditorial } from "../components/Editorial";
 import { RecapLinkForm } from "../components/RecapLinkForm";
 import { Band, Empty, ErrorState, Loading } from "../components/primitives";
@@ -26,6 +27,7 @@ export default function Recaps() {
           fallback="Every issue of The Record, the league magazine, written by the commissioner. Read an issue in the browser or download it for later."
         />
       </p>
+      <RecordsHub />
 
       <RecapLinkForm issues={issues} />
 

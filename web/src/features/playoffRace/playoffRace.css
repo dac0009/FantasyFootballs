@@ -346,6 +346,7 @@
 }
 @media (max-width: 600px) {
   .pr-root { padding: 0 .6rem 2rem; }
+  .pr-title-flag { display: none; }
   .pr-track-svg { min-width: 1150px; }
   .pr-zoom-btn { display: none; }
   .pr-machine-section { padding: .8rem; }

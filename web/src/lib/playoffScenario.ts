@@ -10,7 +10,7 @@ export interface ScenarioRow { ownerId: string; name: string; odds: number; wins
  * With them it follows the rules ESPN applies to this league (verified
  * against ESPN's own 2026 seeds): division winners take the top seeds, then
  * everyone else by record; ties go to head-to-head record among the tied
- * teams, then points for.
+ * teams, then division record (same-division ties), then points for.
  */
 export interface SeedRules {
   /** owner_id -> division number. Null or empty means no divisions. */
@@ -29,11 +29,12 @@ export interface H2HLedger { n: number; wins: Float64Array; games: Float64Array 
 /**
  * Order team indices by the league's rules. `wins` already counts ties as
  * half a win. Ties on wins go to head-to-head percentage against the other
- * tied teams (if enabled and any were played), then points for, then owner
- * id so the order is always deterministic.
+ * tied teams (if enabled and any were played), then division record when all
+ * the tied teams share a division, then points for, then owner id so the
+ * order is always deterministic.
  */
 export function orderGroup(indices: number[], wins: ArrayLike<number>, pf: ArrayLike<number>,
-  ids: string[], h2h: H2HLedger | null): number[] {
+  ids: string[], h2h: H2HLedger | null, division: (number | null)[] | null = null): number[] {
   const sorted = [...indices].sort((a, b) => wins[b] - wins[a]);
   const out: number[] = [];
   for (let i = 0; i < sorted.length;) {
@@ -48,7 +49,19 @@ export function orderGroup(indices: number[], wins: ArrayLike<number>, pf: Array
         if (h2h) for (const b of group) if (b !== a) { w += h2h.wins[a * h2h.n + b]; g += h2h.games[a * h2h.n + b]; }
         pct.set(a, g ? w / g : 0.5);
       }
-      group.sort((a, b) => pct.get(b)! - pct.get(a)! || pf[b] - pf[a] || ids[a].localeCompare(ids[b]));
+      // Next, when every tied team is in the same division: record against
+      // the division (ESPN seeded 2026's 6-6 Mothman over 6-6 Yes Chef this way
+      // after they split their two meetings).
+      const divPct = new Map<number, number>();
+      const sameDivision = !!division && !!h2h && group.every(i => division[i] != null && division[i] === division[group[0]]);
+      for (const a of group) {
+        let w = 0, g = 0;
+        if (sameDivision) for (let b = 0; b < ids.length; b++) if (b !== a && division![b] === division![a]) {
+          w += h2h!.wins[a * h2h!.n + b]; g += h2h!.games[a * h2h!.n + b];
+        }
+        divPct.set(a, g ? w / g : 0.5);
+      }
+      group.sort((a, b) => pct.get(b)! - pct.get(a)! || divPct.get(b)! - divPct.get(a)! || pf[b] - pf[a] || ids[a].localeCompare(ids[b]));
       out.push(...group);
     }
     i = j;
@@ -61,11 +74,12 @@ export function seedOrderIdx(wins: ArrayLike<number>, pf: ArrayLike<number>, ids
   division: (number | null)[] | null, h2h: H2HLedger | null): number[] {
   const all = ids.map((_, i) => i);
   if (!division || division.every(d => d == null)) return orderGroup(all, wins, pf, ids, h2h);
+  const og = (members: number[]) => orderGroup(members, wins, pf, ids, h2h, division);
   const groups = new Map<number, number[]>();
   all.forEach(i => { const d = division[i]; if (d != null) groups.set(d, [...(groups.get(d) ?? []), i]); });
-  const winners = [...groups.values()].map(members => orderGroup(members, wins, pf, ids, h2h)[0]);
+  const winners = [...groups.values()].map(members => og(members)[0]);
   const rest = all.filter(i => !winners.includes(i));
-  return [...orderGroup(winners, wins, pf, ids, h2h), ...orderGroup(rest, wins, pf, ids, h2h)];
+  return [...og(winners), ...og(rest)];
 }
 
 export function ledgerFrom(ids: string[], games: Matchup[]): H2HLedger {

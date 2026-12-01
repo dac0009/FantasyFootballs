@@ -8,14 +8,6 @@ export const editorialCatalog: Record<string, {label:string; fallback:string}> =
     "label": "fourteen · How to play",
     "fallback": "The wheel picks a season. That year's champion is your opponent, and his whole roster is off limits. Spin for teams from that year to draft nine starters and a bench with a backup at every position. Then run the season week by week: set your lineup from ESPN's projections, work the waiver wire, and kick off against the champ's real scores."
   },
-  "site.wheel.title": {
-    "label": "wheel · The Wheel",
-    "fallback": "The Wheel"
-  },
-  "site.wheel.intro": {
-    "label": "wheel · Introduction",
-    "fallback": "A real week from league history, a real roster, and the points those players actually scored. Set the lineup better than the man who owned it."
-  },
   "site.recaps.title": {
     "label": "recaps · Recap archive",
     "fallback": "Recap archive"
@@ -243,38 +235,6 @@ export const editorialCatalog: Record<string, {label:string; fallback:string}> =
   "site.head-to-head.6aac22fb7c": {
     "label": "head to head · The rivalry ledger",
     "fallback": "The rivalry ledger"
-  },
-  "site.playoffs.fd90ffab10": {
-    "label": "playoffs · Playoff explorer",
-    "fallback": "Playoff explorer"
-  },
-  "site.playoffs.f8acd4ea8b": {
-    "label": "playoffs · Your picks",
-    "fallback": "Your picks"
-  },
-  "site.playoffs.6d121109b5": {
-    "label": "playoffs · The regular season is complete. No remaining games to pick.",
-    "fallback": "The regular season is complete. No remaining games to pick."
-  },
-  "site.playoffs.d2add6608b": {
-    "label": "playoffs · Chance to make the playoffs",
-    "fallback": "Chance to make the playoffs"
-  },
-  "site.playoffs.0f94899f7b": {
-    "label": "playoffs · Blue bar: your scenario · Tick: baseline",
-    "fallback": "Blue bar: your scenario · Tick: baseline"
-  },
-  "site.playoffs.54e31d8091": {
-    "label": "playoffs · Where could your team finish?",
-    "fallback": "Where could your team finish?"
-  },
-  "site.playoffs.9c7763be1f": {
-    "label": "playoffs · Final regular-season seed in your scenario",
-    "fallback": "Final regular-season seed in your scenario"
-  },
-  "site.playoffs.e7033b9620": {
-    "label": "playoffs · Blue: playoff seeds · Gray: out · Scale: 0–100%",
-    "fallback": "Blue: playoff seeds · Gray: out · Scale: 0–100%"
   },
   "site.drafts.3b0ba980b2": {
     "label": "drafts · Draft archive",

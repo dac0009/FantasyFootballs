@@ -456,11 +456,7 @@ export default function WheelBeta() {
             )}
             <button type="button" className="pill" onClick={() => start("practice")}>Practice run</button>
           </div>
-          <p className="champ-fine">
-            Everyone gets the same season, the same spins and the same waiver wire each day. One daily run per owner,
-            and it counts the moment you kick off Week 1. You get {REROLLS} reroll in the draft and one waiver claim a week.
-            Practice runs are unlimited and private.
-          </p>
+          <EditableText as="p" className="champ-fine" id="fourteen.rules" fallback={`Everyone gets the same season, the same spins and the same waiver wire each day. One daily run per owner, and it counts the moment you kick off Week 1. You get ${REROLLS} reroll in the draft and one waiver claim a week. Practice runs are unlimited and private.`} />
         </div>
       ) : null}
 

@@ -50,6 +50,18 @@ test('division winners are seeded first even with a worse record', () => {
   assert.ok(table[1].divisionLeader);
 });
 
+test('a head-to-head split between division rivals goes to division record before points', () => {
+  const ids = ['a', 'b', 'c', 'd'], divisions = { a: 0, b: 0, c: 0, d: 1 };
+  // a and b split their meetings; a beat c, b lost to c; b has far more points.
+  const g = [game(1, 'a', 'b', 'HOME', 90, 80), game(2, 'b', 'a', 'HOME', 200, 80), game(3, 'a', 'c', 'HOME', 90, 80),
+    game(3, 'b', 'd', 'HOME', 200, 10), game(4, 'c', 'b', 'HOME', 90, 80), game(4, 'a', 'd', 'AWAY', 80, 90)];
+  // a: 2-2 (2-1 in division), b: 2-2 (1-2 in division)
+  const r = rules({ playoffTeams: 3, byes: 0, divisions });
+  const table = E.rankTable(E.tableThrough(g, teams(ids), 4, r), g, 4, r);
+  const pos = (id) => table.findIndex(x => x.ownerId === id);
+  assert.ok(pos('a') < pos('b'), table.map(x => x.ownerId).join());
+});
+
 test('divisions are inferred only from a clean twice-a-season schedule', () => {
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
   const g = [];

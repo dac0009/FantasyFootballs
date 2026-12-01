@@ -7,7 +7,6 @@ import { useEditorial } from "./components/Editorial";
 import WelcomeTour from "./components/WelcomeTour";
 import Admin from "./pages/Admin";
 import Account from "./pages/Account";
-import Playoffs from "./pages/Playoffs";
 import TradeAnalyzer from "./pages/TradeAnalyzer";
 import Home from "./pages/Home";
 import CurrentSeason from "./pages/CurrentSeason";
@@ -16,7 +15,6 @@ import Season from "./pages/Season";
 import Week from "./pages/Week";
 import Recaps from "./pages/Recaps";
 import Recap from "./pages/Recap";
-import Wheel from "./pages/Wheel";
 import WheelBeta from "./pages/WheelBeta";
 import Records from "./pages/Records";
 import Owners from "./pages/Owners";
@@ -61,7 +59,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/" element={<AppEntrance />} />
         <Route path="/home" element={<Home meta={meta.data} />} />
-        <Route path="/playoffs" element={<Playoffs />} />
+        <Route path="/playoffs" element={<Navigate replace to="/playoff-race" />} />
         <Route path="/playoff-race" element={<Suspense fallback={<Loading what="the race" />}><PlayoffRace /></Suspense>} />
         <Route path="/trade-analyzer" element={<TradeAnalyzer />} />
         <Route path="/season" element={<CurrentSeason meta={meta.data} />} />
@@ -70,7 +68,7 @@ export default function App() {
         <Route path="/seasons/:year/weeks/:week" element={<Week />} />
         <Route path="/recaps" element={<Recaps />} />
         <Route path="/recaps/:slug" element={<Recap />} />
-        <Route path="/wheel" element={<Wheel />} />
+        <Route path="/wheel" element={<Navigate replace to="/fourteen" />} />
         <Route path="/fourteen" element={<WheelBeta />} />
         <Route path="/wheel-beta" element={<Navigate replace to="/fourteen" />} />
         <Route path="/records" element={<Records />} />

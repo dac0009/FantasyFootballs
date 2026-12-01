@@ -74,13 +74,20 @@ export function EditorToolbar(){
     {status&&<span role="status">{status}</span>}
   </div>;
 }
-export function EditableText({id,fallback,as:Tag='span'}:{id:string;fallback:string;as?:'span'|'p'|'div'}){
+export function EditableText({id,fallback,as:Tag='span',className}:{id:string;fallback:string;as?:'span'|'p'|'div'|'small'|'strong';className?:string}){
   const {documents,member,editMode}=useEditorial();const [open,setOpen]=useState(false);
   const body=documents.find(d=>d.kind==='copy'&&d.key===id)?.body;
   const text=resolvedCopy(body,fallback);
   const editable=editMode&&member?.role==='commissioner';
   if(!text&&!editable)return null;
-  return <Tag className={editable?'editable-text':''}>{text}{editable&&!text&&<span className="hidden-copy-label">{body?.display==='hidden'?'Hidden text':'Empty text'}</span>}{editable&&<button className="edit-text-button" onClick={e=>{e.preventDefault();e.stopPropagation();setOpen(true);}}>Edit {copyLabels[id]}</button>}{open&&<DocumentEditor kind="copy" documentKey={id} label={copyLabels[id]} fallback={fallback} onClose={()=>setOpen(false)}/>}</Tag>;
+  return <Tag className={[className,editable?'editable-text':''].filter(Boolean).join(' ')||undefined}>{text}{editable&&!text&&<span className="hidden-copy-label">{body?.display==='hidden'?'Hidden text':'Empty text'}</span>}{editable&&<button className="edit-text-button" onClick={e=>{e.preventDefault();e.stopPropagation();setOpen(true);}}>Edit {labelFor(id,fallback)}</button>}{open&&<DocumentEditor kind="copy" documentKey={id} label={labelFor(id,fallback)} fallback={fallback} onClose={()=>setOpen(false)}/>}</Tag>;
+}
+/** Catalogued label, or one made from the key and the default text. */
+export function labelFor(id:string,fallback:string){
+  if(copyLabels[id])return copyLabels[id];
+  const page=id.split('.').slice(0,-1).join(' · ').replace(/^site · /,'');
+  const sample=fallback.length>48?fallback.slice(0,47)+'…':fallback;
+  return `${page||id}${sample?` · ${sample}`:''}`;
 }
 export function EditableSection({id,children}:{id:string;children:ReactNode}){
   const {documents,member,editMode}=useEditorial();const [open,setOpen]=useState(false);
@@ -88,9 +95,9 @@ export function EditableSection({id,children}:{id:string;children:ReactNode}){
   const editing=member?.role==='commissioner'&&editMode;
   if(hidden&&!editing)return null;
   return <section className={editing?'editable-section':''} data-editor-section={id}>
-    {editing&&<button className="pill section-edit-button" onClick={()=>setOpen(true)}>{hidden?'Hidden · ':'Section · '}{sectionLabels[id]}</button>}
+    {editing&&<button className="pill section-edit-button" onClick={()=>setOpen(true)}>{hidden?'Hidden · ':'Section · '}{sectionLabels[id]??labelFor(id,'')}</button>}
     {hidden?<p className="hidden-copy-label">Hidden from visitors</p>:children}
-    {open&&<DocumentEditor kind="copy" documentKey={id} label={sectionLabels[id]} fallback="" onClose={()=>setOpen(false)}/>}
+    {open&&<DocumentEditor kind="copy" documentKey={id} label={sectionLabels[id]??labelFor(id,'')} fallback="" onClose={()=>setOpen(false)}/>}
   </section>;
 }
 export function ProfileEditorial({ownerId,name}:{ownerId:string;name:string}){
@@ -123,7 +130,7 @@ export function DocumentEditor({kind,documentKey,label,fallback,onClose}:{kind:'
     if(location.pathname!=='/admin')return;
     const page=documentKey.split('.')[0]==='site'?documentKey.split('.')[1]:documentKey.split('.')[0]==='section'?documentKey.split('.')[1]:documentKey.split('.')[0];
     const profile=`/owners/${member?.owner_id??'dominick-cifelli'}`;
-    const routes:Record<string,string>={owner:profile,'owner-almanac':profile,'owner-career-atlas':profile,owners:'/owners','current-season':'/season',records:'/records','season-index':'/seasons','head-to-head':'/head-to-head',playoffs:'/playoffs',drafts:'/drafts'};
+    const routes:Record<string,string>={owner:profile,'owner-almanac':profile,'owner-career-atlas':profile,owners:'/owners','current-season':'/season',records:'/records','season-index':'/seasons','head-to-head':'/head-to-head',playoffs:'/playoff-race','playoff-race':'/playoff-race',fourteen:'/fourteen',recaps:'/recaps',glossary:'/glossary',home:'/home',week:'/home',season:'/seasons',drafts:'/drafts'};
     const year=meta.state==='ready'?meta.data.current_season:null;
     if(year){routes.season=`/seasons/${year}`;routes.week=`/seasons/${year}/weeks/${meta.state==='ready'?(meta.data.current_week??1):1}`;}
     navigate(routes[page]??'/home');
