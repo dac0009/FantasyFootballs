@@ -1,6 +1,7 @@
 import { EditableText, EditableSection, useEditorial } from "../components/Editorial";
 import { ScoreRanking } from "../components/charts/ScoreRanking";
 import { Link } from "react-router-dom";
+import { LeagueAverageTable } from "../components/LeagueAverageTable";
 import { GameOfWeekPanel } from "../components/GameOfWeekPanel";
 import { MatchupPreviewCard, PreviewLegend } from "../components/MatchupPreview";
 import { PosterHero } from "../components/PosterHero";
@@ -55,6 +56,21 @@ export default function Home({ meta }: { meta: Meta }) {
           <LatestRecap />
         </EditableSection>
       </div>
+
+      {data.latest_completed_week && data.standings.length ? (
+        <EditableSection id="section.home.leagueavg">
+          <Band
+            title={<>{data.season} <EditableText id="home.leagueavg.title" fallback="league-average standings" /></>}
+            note={<>After week {data.latest_completed_week} · <EditableText id="home.leagueavg.note" fallback="League record + record vs the weekly league average" /></>}
+          />
+          <div style={{ marginTop: "0.6rem" }}>
+            <LeagueAverageTable rows={data.standings} />
+          </div>
+          <p style={{ fontSize: "0.82rem", marginTop: "0.5rem" }}>
+            <Link to="/season" className="link-quiet">All {data.season} standings and stats →</Link>
+          </p>
+        </EditableSection>
+      ) : null}
 
       {previews.length || pick ? (
         <EditableSection id="section.home.previews">

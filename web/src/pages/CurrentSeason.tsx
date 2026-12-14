@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { ScoreRanking } from "../components/charts/ScoreRanking";
 import { StandingsTable } from "../components/StandingsTable";
 import { AboveAverageGrid } from "../components/AboveAverage";
+import { LeagueAverageTable } from "../components/LeagueAverageTable";
 import { DivergingBars } from "../components/charts/DivergingBars";
 import { QuadrantScatter } from "../components/charts/QuadrantScatter";
 import { WeeklyLines, type WeeklyPoint } from "../components/charts/WeeklyLines";
@@ -102,7 +103,10 @@ export function SeasonAnalytics({ data, title }: { data: SeasonPayload; title: s
           </>
         }
       />
-      <div className="season-split" style={{ marginTop: "1rem" }}>
+      <div style={{ marginTop: "1rem" }}>
+        <LeagueAverageTable rows={standings} />
+      </div>
+      <div className="season-split" style={{ marginTop: "1.6rem" }}>
         <DivergingBars
           data={standings
             .filter((r) => r.schedule_luck !== null)

@@ -13,7 +13,7 @@ export type Membership = { user_id: string; owner_id: string | null; role: 'owne
 export const profileDefaults: Profile = { display_name: '', bio: '', message: '', ink: '', photo: '' };
 export const sectionLabels: Record<string,string> = {
   'section.home.playoffs':'Home · playoff picture', 'section.home.previews':'Home · matchup previews',
-  'section.home.results':'Home · weekly results', 'section.home.milestones':'Home · milestones',
+  'section.home.results':'Home · weekly results', 'section.home.leagueavg':'Home · league-average standings', 'section.home.milestones':'Home · milestones',
   'section.owner.atlas':'Owner profiles · career atlas', 'section.owner.reel':'Owner profiles · game reel',
 };
 export const copyLabels: Record<string, string> = {

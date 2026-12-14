@@ -65,6 +65,7 @@ export function DivergingBars({
             type="number"
             domain={[-extent, extent]}
             {...axisProps}
+            tickFormatter={(v: number) => (Math.abs(v) < 1e-9 ? "0" : (Math.round(v * 10) / 10).toString())}
             label={
               axisLabel
                 ? {

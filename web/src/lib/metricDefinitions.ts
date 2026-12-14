@@ -57,6 +57,15 @@ export const METRICS: Record<string, MetricDefinition> = {
     limitation:
       "Like all-play, cleanest over the regular season when every team plays. A close cousin of all-play, but measured against the mean rather than every opponent, so the numbers are smaller and read like a record.",
   },
+  total_record: {
+    label: "Total record (league + vs average)",
+    short:
+      "Every week counts as two games: the real matchup, and a game against that week's league-average score. The total record adds both together.",
+    formula:
+      "League wins + vs-average wins, and league losses + vs-average losses. Ties come only from real matchups. Ranked by total win %, then points for.",
+    limitation:
+      "Regular season only. This is the site's own table, not ESPN's standings or playoff seeding.",
+  },
   expected_wins: {
     label: "Expected wins",
     short: "The wins a team's scoring deserved, given an average schedule.",

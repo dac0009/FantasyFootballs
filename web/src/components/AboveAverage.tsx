@@ -11,7 +11,7 @@ export function AboveAverageGrid({rows}: {rows: TeamRow[]}) {
   return <div>
     <p className="figure-label"><Metric name="weekly_scoring">Versus weekly average</Metric> · Scale: ±{limit} pts · W/L/T: result</p>
     <div className="weekly-multiples">{rows.map(row=><section className="weekly-mini" key={row.ownerId}>
-      <div className="weekly-mini-head"><OwnerLink ownerId={row.ownerId}>{row.name}</OwnerLink><span>{row.record}</span></div>
+      <div className="weekly-mini-head"><OwnerLink ownerId={row.ownerId}>{row.name}</OwnerLink><span title="Record vs the league average · actual record"><b>{row.aboveRecord}</b> vs avg · {row.record}</span></div>
       <svg viewBox="0 0 300 150" role="img" aria-label={`${row.name}: ${row.weeks.map(w=>`week ${w.week}, ${w.diff.toFixed(1)} points versus average, ${w.won?'won':w.tied?'tied':'lost'}`).join('; ')}`}>
         <line x1="28" x2="296" y1="66" y2="66" stroke="var(--rule)"/>
         <text x="0" y="69" fontSize="9" fill="var(--ink-faint)">0</text>
