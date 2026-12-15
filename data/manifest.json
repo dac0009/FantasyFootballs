@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T20:54:30+00:00",
+  "generated_at": "2026-12-15T21:59:09+00:00",
   "files": {
     "current.json": 38060,
     "drafts/2019.json": 44419,
@@ -61,7 +61,7 @@
     "team_weeks.json": 535004,
     "trade_values.json": 176841,
     "transactions/2026.json": 3949,
-    "wrapped/2026.json": 133636
+    "wrapped/2026.json": 133642
   },
-  "total_bytes": 9096230
+  "total_bytes": 9096236
 }
