@@ -1,0 +1,73 @@
+name: One-time cleanup
+
+# Run once from the Actions tab. Deletes files the site no longer uses and
+# commits the result. Safe to run twice: missing files are skipped.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-espn-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Delete files the site no longer uses
+        run: |
+          set -eu
+          while read -r path; do
+            [ -z "$path" ] && continue
+            if [ -e "$path" ]; then git rm -q -- "$path"; echo "deleted $path"; else echo "already gone: $path"; fi
+          done <<'LIST'
+            data/owners/avery-lind.json
+            data/owners/caleb-ferraro.json
+            data/owners/dev-patel.json
+            data/owners/diego-salcedo.json
+            data/owners/elliot-nakamura.json
+            data/owners/hollis-vance.json
+            data/owners/imani-brooks.json
+            data/owners/jakob-frank-2.json
+            data/owners/jonah-weiss.json
+            data/owners/marcus-oyelaran.json
+            data/owners/mira-oduya.json
+            data/owners/nora-kristiansen.json
+            data/owners/priya-raghunathan.json
+            data/owners/ruth-mwangi.json
+            data/owners/sasha-petrova.json
+            data/owners/theo-barros.json
+            data/sportsbook/lines.json
+            pipeline/sportsbook.py
+            tests/test_sportsbook.py
+            web/src/pages/Wheel.tsx
+            web/src/lib/wheelPlays.ts
+            web/src/pages/Playoffs.tsx
+            web/src/pages/Methodology.tsx
+            web/src/components/PlayoffPicture.tsx
+            web/src/components/charts/PairedBars.tsx
+            web/public/favicon.png
+            web/public/apple-touch-icon.png
+            web/public/icon-192.png
+            web/public/icon-512.png
+            web/public/icon-512-maskable.png
+            scripts/refresh_public_analytics.py
+            scripts/remove_legacy_arcgis.sh
+            APPLYING.md
+          LIST
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "Nothing left to delete."
+          else
+            git commit -m "Remove files the site no longer uses"
+            git push
+          fi
