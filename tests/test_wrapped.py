@@ -116,9 +116,10 @@ class TestOwnerWraps:
         themes = [e["theme"] for e in wrap2025["owners"].values()]
         assert len(themes) == len(set(themes))
 
-    def test_archetypes_are_unique_except_the_fallback(self, wrap2025):
-        keys = [e["archetype"]["key"] for e in wrap2025["owners"].values() if e["archetype"]["key"] != "grinder"]
+    def test_every_owner_has_their_own_card(self, wrap2025):
+        keys = [e["archetype"]["key"] for e in wrap2025["owners"].values()]
         assert len(keys) == len(set(keys))
+        assert set(keys) <= set(wrapped.ARCHETYPE_KEYS)
 
     def test_opener_matches_standings(self, assembled, wrap2025):
         for row in assembled["standings_by_season"][2025]:

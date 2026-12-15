@@ -38,6 +38,12 @@ HEADLINE_REPEAT = 2
 
 #: Scenes every owner sees, whatever their season was like.
 CORE_SCENES = ("letter", "opener", "rollercoaster", "mvp", "archetype", "share")
+#: Every manager card, quiet fallbacks last. The site has words and a badge for each.
+ARCHETYPE_KEYS = (
+    "lucky", "cursed", "juggernaut", "boom_bust", "metronome", "overthinker", "savant",
+    "waiver_hawk", "draft_guru", "closer", "heartbreak_kid", "free_fall", "glow_up",
+    "treadmill", "first_out", "grinder", "long_winter", "wild_card",
+)
 #: The story order. The headline is pulled forward to right after the opener.
 ARC = (
     "letter",
@@ -649,6 +655,12 @@ def build_wrapped(
             d = data["mirror"]["win_change"]
             cand("free_fall", -d / 9 if d <= -4 else 0)
             cand("glow_up", d / 9 if d >= 4 else 0)
+            # Same losing record as last year: running hard, going nowhere.
+            cand("treadmill", 0.3 if abs(d) <= 1 and win_pct < 0.5 else 0)
+        # Quieter cards, so every owner ends up with one of their own.
+        cand("first_out", 0.4 if seed == playoff_teams + 1 else 0)
+        cand("grinder", 0.2 if win_pct >= 0.5 else 0)
+        cand("long_winter", 0.12 if win_pct < 0.5 else 0)
 
         owners_out[o] = {
             "owner_id": o,
@@ -666,8 +678,13 @@ def build_wrapped(
             continue
         assigned[o] = {"key": key, "strength": strength}
         used.add(key)
+    # Anyone still without a card takes the first unused one, so no two owners
+    # share a card (there are more cards than teams).
     for o in owner_ids:
-        assigned.setdefault(o, {"key": "grinder", "strength": 0.1})
+        if o not in assigned:
+            key = next((k for k in ARCHETYPE_KEYS if k not in used), "grinder")
+            assigned[o] = {"key": key, "strength": 0.05}
+            used.add(key)
 
     # -- pick each owner's scenes ---------------------------------------------
     # League order is ESPN's playoff seeding (division winners first), then rank.

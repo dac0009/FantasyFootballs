@@ -444,7 +444,7 @@
 }
 .w-fortune-front h3 { margin: 0; font-weight: 800; font-stretch: 80%; font-size: 2rem; line-height: .95; }
 .w-fortune-front span { font-size: .8rem; font-weight: 600; opacity: .7; }
-.w-emblem { width: 84px; height: 84px; color: var(--w-bg); }
+.w-emblem { width: 112px; height: 112px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .25)); }
 
 /* ---------- share ------------------------------------------------------ */
 .w-scene-share { grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 12px; }
@@ -462,7 +462,7 @@
 .w-share-card dt { opacity: .65; }
 .w-share-card dd { margin: 0; font-weight: 700; text-align: right; }
 .w-share-type { margin: 12px -22px 0; padding: 12px 22px; background: var(--w-hot); display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; }
-.w-share-type .w-emblem { width: 34px; height: 34px; color: var(--w-paper-ink); }
+.w-share-type .w-emblem { width: 42px; height: 42px; filter: none; }
 .w-share-actions { display: flex; gap: 10px; }
 .w-share-hint { margin: 0; font-size: .78rem; opacity: .7; text-align: center; }
 
@@ -480,7 +480,7 @@
 .w-bigstat small { font: 600 1rem/1.2 var(--w-display); color: var(--w-ink); }
 .w-deck { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .w-mini-card { background: var(--w-bg); color: var(--w-ink); border: 3px solid var(--w-paper); border-radius: 8px; padding: 8px 6px; text-align: center; display: grid; justify-items: center; gap: 2px; animation: w-pop .4s var(--w-bounce) var(--d) both; }
-.w-mini-card .w-emblem { width: 30px; height: 30px; color: var(--w-hot); }
+.w-mini-card .w-emblem { width: 40px; height: 40px; filter: none; }
 .w-mini-card b { font-size: .66rem; line-height: 1.1; }
 .w-mini-card span { font: 700 .95rem/1 var(--w-hand); }
 .w-scene-l-outro { grid-template-rows: auto 1fr; align-content: start; gap: 14px; }

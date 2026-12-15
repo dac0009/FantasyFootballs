@@ -43,7 +43,11 @@ export const ARCHETYPES = {
   heartbreak_kid: { label: 'The Heartbreak Kid', blurb: 'So many losses by single digits. Monday night was not your friend.' },
   free_fall: { label: 'The Free Fall', blurb: 'Last year you were up there. This year you checked how far down the stairs go.' },
   glow_up: { label: 'The Glow-Up', blurb: 'Whatever you changed since last year, keep doing it.' },
-  grinder: { label: 'The Grinder', blurb: 'No gimmicks, no excuses. You showed up every week and set a lineup.' },
+  grinder: { label: 'The Grinder', blurb: 'No gimmicks, no excuses. You showed up every week, set a lineup and ground out a winning record.' },
+  treadmill: { label: 'The Treadmill', blurb: 'Same record as last year. Running hard, going nowhere, and somehow still out of breath.' },
+  first_out: { label: 'The First One Out', blurb: 'One spot from the playoffs. Close enough to see the party through the window.' },
+  long_winter: { label: 'The Long Winter', blurb: 'It got cold early and it stayed cold. Pack a coat for August.' },
+  wild_card: { label: 'The Wild Card', blurb: 'No label fits you. Nobody knows what you\u2019ll do next, including you.' },
 };
 
 export const BADGES = {

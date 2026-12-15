@@ -16,9 +16,17 @@ test('number helpers', () => {
   assert.equal(dash('12-2'), '12–2');
 });
 
-test('every archetype and badge the pipeline can emit has words', () => {
-  for (const key of ['lucky', 'cursed', 'juggernaut', 'boom_bust', 'metronome', 'overthinker', 'savant', 'waiver_hawk', 'draft_guru', 'closer', 'heartbreak_kid', 'free_fall', 'glow_up', 'grinder'])
-    assert.ok(ARCHETYPES[key]?.label && ARCHETYPES[key]?.blurb, key);
+test('every manager card the pipeline can hand out has words and a badge', () => {
+  const py = readFileSync(new URL('../../pipeline/wrapped.py', import.meta.url), 'utf8');
+  const keys = [...py.match(/ARCHETYPE_KEYS = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 18, 'found the card list');
+  const objects = readFileSync(new URL('../src/features/wrapped/objects.tsx', import.meta.url), 'utf8');
+  for (const key of keys) {
+    assert.ok(ARCHETYPES[key]?.label && ARCHETYPES[key]?.blurb, `words for ${key}`);
+    assert.match(objects, new RegExp(`\\n  ${key}: \\{`), `badge for ${key}`);
+  }
+  const labels = Object.values(ARCHETYPES).map((a) => a.label);
+  assert.equal(new Set(labels).size, labels.length, 'card names are unique');
   for (const key of ['most_points', 'fewest_points', 'most_points_against', 'highest_week', 'lowest_week', 'most_consistent', 'wildest', 'most_crowns', 'most_basements', 'most_bench_regret', 'best_lineups', 'most_150', 'draft_loyalist', 'waiver_hawk'])
     assert.ok(BADGES[key], key);
 });

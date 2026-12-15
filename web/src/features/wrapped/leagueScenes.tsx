@@ -10,6 +10,14 @@ export type LeagueScene = (typeof LEAGUE_SCENES)[number];
 
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
+/** First name, plus a last initial when two owners share it ("Dylan W."). */
+function shortName(name: string, everyone: string[]): string {
+  const first = firstName(name);
+  const twins = everyone.filter((n) => firstName(n) === first).length > 1;
+  const last = name.trim().split(/\s+/).slice(1).join(" ");
+  return twins && last ? `${first} ${last[0]}.` : first;
+}
+
 function Scene({ type, children, title, body, note }: { type: string; children: ReactNode; title: string; body: string; note?: string }) {
   return (
     <section className={`w-scene w-scene-${type}`}>
@@ -134,7 +142,7 @@ export function LeagueSceneView({ scene, payload }: { scene: LeagueScene; payloa
               <div key={a.owner_id} className="w-mini-card" style={{ ...delay(300 + i * 120), ...themeStyle(themeFor(payload.owners[a.owner_id]?.theme)) }}>
                 <Emblem kind={a.key} />
                 <b>{ARCHETYPES[a.key]?.label ?? a.key}</b>
-                <span>{firstName(a.name)}</span>
+                <span>{shortName(a.name, L.archetypes.map((x) => x.name))}</span>
               </div>
             ))}
           </div>
@@ -149,7 +157,7 @@ export function LeagueSceneView({ scene, payload }: { scene: LeagueScene; payloa
               const o = payload.owners[id];
               return (
                 <Link key={id} to={`/wrapped/${id}`} className="w-owner-chip" style={themeStyle(themeFor(o.theme))}>
-                  <b>{firstName(o.name)}</b><span>{o.team_name}</span>
+                  <b>{shortName(o.name, payload.order.map((x) => payload.owners[x].name))}</b><span>{o.team_name}</span>
                 </Link>
               );
             })}
