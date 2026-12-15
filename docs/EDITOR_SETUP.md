@@ -29,7 +29,7 @@ The frontend PR alone does not deploy an Edge Function. A “sign-in unavailable
 
 ### Membership maintenance
 
-The surname roster is explicitly allowlisted in `supabase/functions/league-login/handler.mjs`. It covers the 11 current owners other than Dominick, including `frank → jakob-frank-2`. Update and redeploy it when league membership changes; changing a profile display name does not change sign-in.
+The surname roster is explicitly allowlisted in `supabase/functions/league-login/handler.mjs`. It covers the 11 current owners other than Dominick, including `frank → jakob-frank`. Update and redeploy it when league membership changes; changing a profile display name does not change sign-in.
 
 New owner Auth users have an internal address ending `@owners.ffbffl.invalid`; it is not a mailbox. All editing still goes through the existing row permissions and publishing function. The frontend cannot choose its owner ID or role. The login function only creates role `owner`, never promotes anyone, and never sends privileged credentials to the browser.
 

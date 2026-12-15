@@ -7,6 +7,7 @@ dataset intact.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -20,9 +21,9 @@ from . import (
     player_weeks,
     playoffs,
     records,
-    sportsbook,
     trade_value,
     transform,
+    wrapped,
 )
 from .config import (
     DATA_DIR,
@@ -272,7 +273,7 @@ def assemble(dataset: dict) -> dict:
         "head_to_head_pairs": len(h2h),
     }
 
-    return {
+    result = {
         "league": league,
         "counts": counts,
         "owners": owners,
@@ -300,6 +301,21 @@ def assemble(dataset: dict) -> dict:
         "report": dataset.get("report") or ValidationReport(),
         "source": dataset.get("source", "espn"),
     }
+    result["wrapped"] = _build_wrapped(result)
+    return result
+
+
+def _build_wrapped(assembled: dict) -> dict | None:
+    """Season Wrapped, once the regular season is over. Never blocks a refresh."""
+    try:
+        payload = wrapped.from_assembled(assembled)
+        if payload is not None:
+            json.dumps(payload, allow_nan=False)  # fail here, not halfway through publishing
+        return payload
+    except Exception:  # noqa: BLE001 - a broken extra must not stop the weekly data
+        log.exception("Wrapped could not be built; publishing everything else")
+        assembled["limitations"].append("Wrapped could not be built this refresh.")
+        return None
 
 
 def build_current(
@@ -548,6 +564,7 @@ def publish(assembled: dict, data_dir: Path | None = None, *, allow_shrink: bool
 
     for owner_id, payload in assembled["owner_payloads"].items():
         emit(f"owners/{owner_id}.json", payload)
+    _prune_stale_owner_files(data_dir, written)
 
     for season, payload in assembled["season_payloads"].items():
         emit(f"seasons/{season}.json", payload)
@@ -561,6 +578,8 @@ def publish(assembled: dict, data_dir: Path | None = None, *, allow_shrink: bool
     emit("game_of_week.json", assembled["game_of_week"])
     emit("players.json", list(assembled["players"].values()))
     emit("trade_values.json", assembled["trade_values"])
+    if assembled.get("wrapped"):
+        emit(f"wrapped/{assembled['wrapped']['season']}.json", assembled["wrapped"])
 
     for season, picks in assembled["drafts"].items():
         if picks:
@@ -587,6 +606,24 @@ def publish(assembled: dict, data_dir: Path | None = None, *, allow_shrink: bool
         sum(written.values()) / 1024,
     )
     return {"files": written, "report": report}
+
+
+def _prune_stale_owner_files(data_dir: Path, written: dict[str, int]) -> list[str]:
+    """Delete owners/<id>.json files that this run did not write.
+
+    Owner pages are only ever looked up from owners.json, so a file for an id
+    that is no longer in it (a merged duplicate account, or a leftover from the
+    synthetic sample league) is dead weight that still ships publicly.
+    """
+    removed = []
+    for path in sorted((data_dir / "owners").glob("*.json")):
+        relative = f"owners/{path.name}"
+        if relative not in written:
+            path.unlink()
+            removed.append(relative)
+    if removed:
+        log.info("removed %s stale owner files: %s", len(removed), ", ".join(removed))
+    return removed
 
 
 def _rosters_by_season(rosters: Sequence[dict]) -> dict[int, list[dict]]:
@@ -627,6 +664,4 @@ def run(
     # never raises, so it can't break a refresh.
     if with_rosters:
         result["player_weeks"] = player_weeks.refresh(client, assembled, data_dir or DATA_DIR)
-    # Same for the FFBucks sportsbook lines (data/sportsbook/lines.json).
-    result["sportsbook"] = sportsbook.refresh(client, assembled, data_dir or DATA_DIR)
     return result

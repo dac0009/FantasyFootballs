@@ -48,6 +48,14 @@ export default function Home({ meta }: { meta: Meta }) {
 
       <EditableText id="home.announcement" fallback="" as="div" className="home-bulletin" />
 
+      {data.regular_season_weeks && (data.latest_completed_week ?? 0) >= data.regular_season_weeks ? (
+        <Link to="/wrapped" className="wrapped-teaser">
+          <b>FFBFFL Wrapped {data.season}</b>
+          <span>Your regular season, played back. One for the league, one for every owner.</span>
+          <i aria-hidden="true" />
+        </Link>
+      ) : null}
+
       <div className="home-columns">
         <EditableSection id="section.home.playoffs">
           <RaceTeaser data={data} />

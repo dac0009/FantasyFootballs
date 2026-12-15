@@ -128,6 +128,7 @@ export function DocumentEditor({kind,documentKey,label,fallback,onClose}:{kind:'
   function previewOnPage(){
     setPagePreview({kind,key:documentKey,body,version});onClose();
     if(location.pathname!=='/admin')return;
+    if(documentKey.startsWith('wrapped.')){navigate(`/wrapped/${documentKey.split('.').at(-1)}`);return;}
     const page=documentKey.split('.')[0]==='site'?documentKey.split('.')[1]:documentKey.split('.')[0]==='section'?documentKey.split('.')[1]:documentKey.split('.')[0];
     const profile=`/owners/${member?.owner_id??'dominick-cifelli'}`;
     const routes:Record<string,string>={owner:profile,'owner-almanac':profile,'owner-career-atlas':profile,owners:'/owners','current-season':'/season',records:'/records','season-index':'/seasons','head-to-head':'/head-to-head',playoffs:'/playoff-race','playoff-race':'/playoff-race',fourteen:'/fourteen',recaps:'/recaps',glossary:'/glossary',home:'/home',week:'/home',season:'/seasons',drafts:'/drafts'};

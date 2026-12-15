@@ -23,6 +23,7 @@ const NAV: NavItem[] = [
 ];
 
 const MORE: NavItem[] = [
+  { to: "/wrapped", label: "Wrapped" },
   { to: "/recaps", label: "Recaps" },
   { to: "/season", label: "Standings and stats" },
   { to: "/seasons", label: "Season archive" },

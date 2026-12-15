@@ -179,8 +179,12 @@ test('picks are held fixed and path analysis agrees with the verdicts', () => {
 
 /* ---------- the real league ---------- */
 
+// The race only covers the regular season. Once playoff weeks are played,
+// latest_completed_week runs past it, so cap it the way the page does.
+const regularWeek = () => Math.min(current.latest_completed_week, current.regular_season_weeks ?? current.latest_completed_week);
+
 test('real data: 2026 seeds under the inferred rules match ESPN exactly', { skip: !haveData }, () => {
-  const season = current.season, week = current.latest_completed_week;
+  const season = current.season, week = regularWeek();
   const divisions = E.inferDivisions(matchups, season);
   assert.ok(divisions, 'divisions inferred from the 2026 schedule');
   const cancun = ['tyler-kuiken', 'russell-cameron', 'dylan-williams', 'mikey-fidler', 'dominick-cifelli', 'justin-ripple'];
@@ -199,7 +203,7 @@ test('real data: 2026 seeds under the inferred rules match ESPN exactly', { skip
 });
 
 test('real data: replay snapshots are consistent week to week', { skip: !haveData }, () => {
-  const season = current.season, week = current.latest_completed_week;
+  const season = current.season, week = regularWeek();
   const divisions = E.inferDivisions(matchups, season);
   const r = { playoffTeams: 6, byes: 2, divisions, headToHead: true, regularSeasonWeeks: current.regular_season_weeks };
   const games = E.regularGames(matchups, season, r);
@@ -215,7 +219,9 @@ test('real data: replay snapshots are consistent week to week', { skip: !haveDat
     if (snaps[k - 1].verdicts[id].playoff !== 'alive') assert.equal(snaps[k].verdicts[id].playoff, snaps[k - 1].verdicts[id].playoff);
   }
   const last = snaps[snaps.length - 1];
-  assert.equal(last.method, 'exact');
+  // Mid-season the engine brute-forces the remaining games ('exact'); once the
+  // last regular-season week is played there is nothing left to check ('final').
+  assert.equal(last.method, week >= current.regular_season_weeks ? 'final' : 'exact');
   // Nobody below a clinched team is clinched with fewer wins than an eliminated team, etc.
   for (const x of last.table) if (last.verdicts[x.ownerId].playoff === 'eliminated')
     assert.ok(x.seed > 6, `${x.teamName} eliminated while holding a playoff seed`);
@@ -227,8 +233,8 @@ test('real data: replay snapshots are consistent week to week', { skip: !haveDat
 test('real data: the stock index averages exactly 100 every week', { skip: !haveData }, () => {
   const season = current.season, r = { playoffTeams: 6, byes: 2, divisions: null, headToHead: true, regularSeasonWeeks: 14 };
   const games = E.regularGames(matchups, season, r), ids = current.standings.map(s => s.owner_id);
-  const series = E.stockIndex(games, current.standings.map(s => ({ ownerId: s.owner_id, teamName: s.team_name })), current.latest_completed_week);
-  assert.equal(series.length, current.latest_completed_week);
+  const series = E.stockIndex(games, current.standings.map(s => ({ ownerId: s.owner_id, teamName: s.team_name })), regularWeek());
+  assert.equal(series.length, regularWeek());
   for (const p of series) assert.ok(Math.abs(ids.reduce((s, id) => s + p[id], 0) / ids.length - 100) < 0.02);
   const m = E.movers(series, ids, 3);
   assert.equal(m.length, ids.length);

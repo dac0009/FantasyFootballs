@@ -159,12 +159,13 @@ to see new numbers.
 ### Work without ESPN credentials
 
 ```bash
-python -m pipeline sample
+python -m pipeline sample --data-dir /tmp/sample-data
 ```
 
-This generates a complete fictional 8-season league and writes it to `data/`. Every page works,
-and the site shows a banner saying the data is not real. It's how you can develop or review the
-site without touching ESPN, and the committed `data/` folder starts out this way.
+This generates a complete fictional 8-season league and writes it to the folder you name. Every
+page works, and the site shows a banner saying the data is not real. It's how you can develop or
+review the site without touching ESPN. The committed `data/` folder holds the real league, so the
+command refuses to write there unless you name another folder.
 
 ### Build it as one self-contained file
 
@@ -262,7 +263,7 @@ explanation rather than a stack trace.
 | `published dataset would shrink` | The ESPN pull partly failed. **Your existing data is untouched** | Re-run the workflow. If it is genuinely correct, re-run with "Allow publishing a SMALLER dataset" ticked |
 | `ESPN returned a non-JSON body` | ESPN served a login page — an auth problem wearing a disguise | Refresh the cookies |
 | `season N: ESPN returned no teams` | ESPN has nothing for that season | Usually a brand-new season before the draft; it will resolve itself |
-| `data/meta.json is missing` | Trying to deploy with no data | Run the refresh workflow, or commit sample data |
+| `data/meta.json is missing` | Trying to deploy with no data | Run the refresh workflow |
 | `teams without a resolved owner` | A team has no ESPN account attached | See "owner identity" below |
 
 ### ESPN cookies have expired
@@ -350,11 +351,11 @@ The pattern is the same every time, and the Python layer does all the work:
    `build_careers` for all-time).
 4. **Add the type** in `web/src/lib/types.ts`.
 5. **Add a definition** to `web/src/lib/metricDefinitions.ts`. It then appears automatically on
-   the Methodology page and in the tooltip wherever you use `<Metric name="your_metric" />`.
+   the Glossary page and in the tooltip wherever you use `<Metric name="your_metric" />`.
 6. **Show it** — usually one more entry in the column list in
    `web/src/components/StandingsTable.tsx`.
 
-Then `python -m pipeline sample && cd web && npm run dev` to see it.
+Then run a refresh (`python -m pipeline refresh`) and `cd web && npm run dev` to see it.
 
 ---
 
@@ -383,17 +384,9 @@ notebooks/        the original exploratory notebook, archived and sanitised
 scripts/          maintenance utilities
 ```
 
-### The leftover ArcGIS files
+### History
 
-This repository began as an ArcGIS Pro workspace, and `MyProject.aprx`, `MyProject.gdb/`,
-`ffbffl.aprx`, `MyProject.atbx` and `ImportLog/` are still from that. They have nothing to do
-with the application. To remove them:
-
-```bash
-bash scripts/remove_legacy_arcgis.sh
-```
-
-The original notebook has been kept at `notebooks/archive/`, with its credentials and all of its
+This repository began as an ArcGIS Pro workspace; those files have been removed. The original notebook has been kept at `notebooks/archive/`, with its credentials and all of its
 saved output stripped out, because the ESPN endpoint discovery in it is genuinely useful history.
 
 ---
