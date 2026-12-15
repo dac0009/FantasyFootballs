@@ -239,7 +239,9 @@
 }
 .w-shelf-slot { display: grid; justify-items: center; gap: 2px; padding-bottom: 6px; color: var(--w-ink); }
 .w-shelf-slot span { font-size: .72rem; font-weight: 700; opacity: .75; }
-.w-shelf-slot.is-gold .w-trophy, .w-shelf-slot.is-silver .w-trophy { animation: w-drop .7s var(--w-bounce) var(--d) both; }
+.w-shelf-slot.is-gold .w-trophy, .w-shelf-slot.is-silver .w-trophy, .w-shelf-slot.is-bronze .w-trophy { animation: w-drop .7s var(--w-bounce) var(--d) both; }
+.w-shelf-key { display: flex; gap: 14px; font-size: .74rem; font-weight: 700; opacity: .85; }
+.w-shelf-key span { display: inline-flex; align-items: center; gap: 4px; }
 .w-shelf-slot.is-ghost .w-trophy { opacity: .35; }
 .w-placard {
   padding: 10px 20px; background: var(--w-paper); color: var(--w-paper-ink); border-radius: 4px;

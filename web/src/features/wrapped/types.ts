@@ -60,7 +60,7 @@ export interface SceneData {
       high_score: { season: number; week: number; score: number } | null };
   };
   trophies: {
-    titles: number[]; runner_ups: number[]; playoff_seasons: number[]; past_seasons: number[];
+    titles: number[]; runner_ups: number[]; thirds?: number[]; playoff_seasons: number[]; past_seasons: number[];
     seasons_since_title: number | null; best_finish: number | null; in_playoffs_now: boolean;
   };
   mirror: {

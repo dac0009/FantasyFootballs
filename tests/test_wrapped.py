@@ -88,12 +88,24 @@ class TestOwnerWraps:
             scenes = entry["scenes"]
             assert scenes[:2] == ["letter", "opener"], owner_id
             assert scenes[-2:] == ["archetype", "share"], owner_id
-            assert len(scenes) == len(set(scenes)) <= wrapped.MAX_SCENES
+            # the trophy shelf is added on top of the cap, never in place of a scene
+            assert len(scenes) == len(set(scenes)) <= wrapped.MAX_SCENES + 1
             for core in wrapped.CORE_SCENES:
                 assert core in scenes, (owner_id, core)
             assert set(entry["data"]) == set(scenes), owner_id
             if entry["headline"]:
                 assert scenes[2] == entry["headline"]
+
+    def test_everyone_with_a_past_gets_the_trophy_shelf(self, assembled, wrap2025):
+        for owner_id, entry in wrap2025["owners"].items():
+            past = [d for d in assembled["owner_payloads"][owner_id]["seasons_detail"] if d["season"] < 2025]
+            assert ("trophies" in entry["scenes"]) == bool(past), owner_id
+            if past:
+                shelf = entry["data"]["trophies"]
+                assert shelf["titles"] == [d["season"] for d in past if d.get("is_champion")]
+                assert shelf["runner_ups"] == [d["season"] for d in past if d.get("is_runner_up")]
+                assert shelf["thirds"] == [d["season"] for d in past if d.get("final_rank") == 3]
+                assert not set(shelf["thirds"]) & set(shelf["titles"] + shelf["runner_ups"])
 
     def test_headlines_are_spread_out(self, wrap2025):
         heads = [e["headline"] for e in wrap2025["owners"].values() if e["headline"]]

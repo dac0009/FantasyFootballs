@@ -27,6 +27,7 @@ export function dash(record) {
 }
 
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+const listYears = (years) => years.length <= 1 ? String(years[0] ?? '') : `${years.slice(0, -1).join(', ')} and ${years[years.length - 1]}`;
 
 export const ARCHETYPES = {
   lucky: { label: 'The Horseshoe', blurb: 'Wins you didn’t always earn, and a record that doesn’t care. Never apologize for the schedule.' },
@@ -153,12 +154,22 @@ export function sceneCopy(type, d, owner) {
       return { title: `Back to ${d.first_season}.`, body: `${f.team_name} went ${dash(f.record)}.${pick} ${d.seasons_played} seasons later: ${dash(c.record)} all-time, ${plural(c.playoff_appearances, 'playoff trip')}${titles}.`, note: 'Rewind' };
     }
     case 'trophies': {
+      const thirds = d.thirds ?? [];
+      const podium = [
+        d.runner_ups.length ? `second in ${listYears(d.runner_ups)}` : '',
+        thirds.length ? `third in ${listYears(thirds)}` : '',
+      ].filter(Boolean);
       if (d.titles.length) {
         const since = d.seasons_since_title === 1 ? 'The last one was just a year ago.' : `The last one was ${d.seasons_since_title} seasons ago.`;
-        return { title: d.titles.length === 1 ? `Champion, ${d.titles[0]}.` : `${d.titles.length} titles.`, body: `${d.titles.join(' and ')}. ${since} ${d.in_playoffs_now ? 'And you’re in the playoffs again.' : 'There’s room on the shelf for another.'}`, note: 'The shelf' };
+        const also = podium.length ? ` You also finished ${podium.join(' and ')}.` : ' There’s room on the shelf for another.';
+        return { title: d.titles.length === 1 ? `Champion, ${d.titles[0]}.` : `${d.titles.length} titles.`, body: `${listYears(d.titles)}. ${since}${also}`, note: 'The shelf' };
+      }
+      if (podium.length) {
+        const title = d.runner_ups.length > 1 ? `${d.runner_ups.length} finals, no ring.` : d.runner_ups.length ? 'One game short.' : 'Close, not quite.';
+        return { title, body: `${plural(d.past_seasons.length, 'season')}, ${plural(d.playoff_seasons.length, 'playoff trip')}, no titles yet. You finished ${podium.join(' and ')}.`, note: 'So close' };
       }
       const best = d.best_finish ? ` Best finish: ${ordinal(d.best_finish)}.` : '';
-      return { title: 'Still chasing the first one.', body: `${plural(d.past_seasons.length, 'season')}, ${plural(d.playoff_seasons.length, 'playoff trip')}, no titles yet.${best} ${d.in_playoffs_now ? 'This could be the year.' : 'The shelf is waiting.'}`, note: 'Reserved' };
+      return { title: 'Still chasing the first one.', body: `${plural(d.past_seasons.length, 'season')}, ${plural(d.playoff_seasons.length, 'playoff trip')}, no hardware yet.${best} The shelf is waiting.`, note: 'Reserved' };
     }
     case 'mirror': {
       const t = d.then, n = d.now, c = d.win_change;

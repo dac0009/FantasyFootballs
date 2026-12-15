@@ -561,10 +561,12 @@ def build_wrapped(
 
             titles = [d["season"] for d in past if d.get("is_champion")]
             runner_ups = [d["season"] for d in past if d.get("is_runner_up")]
+            thirds = [d["season"] for d in past if d.get("final_rank") == 3 and d["season"] not in titles + runner_ups]
             playoffs = [d["season"] for d in past if d.get("made_playoffs")]
             data["trophies"] = {
                 "titles": titles,
                 "runner_ups": runner_ups,
+                "thirds": thirds,
                 "playoff_seasons": playoffs,
                 "past_seasons": [d["season"] for d in past],
                 "seasons_since_title": (season - max(titles)) if titles else None,
@@ -688,6 +690,10 @@ def build_wrapped(
         must = [s for s in CORE_SCENES if s in data] + (["time_machine"] if "time_machine" in data else [])
         extra = [s for s in optional if s not in must and score.get(s, 0) >= 0.3]
         picked[o] = must + extra[: max(0, MAX_SCENES - len(must))]
+        # Everyone with a past also gets their trophy shelf (titles, seconds,
+        # thirds), on top of the scenes above so it never pushes one out.
+        if "trophies" in data and "trophies" not in picked[o]:
+            picked[o].append("trophies")
 
     # -- headlines: the most notable scene, spread so wraps open differently --
     headlines: dict[str, str | None] = {}

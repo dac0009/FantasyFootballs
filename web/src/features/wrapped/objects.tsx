@@ -39,9 +39,12 @@ export function Stamp({ children, tone = "hot", delay = 0, angle = -8 }: { child
   );
 }
 
-export function Trophy({ size = 56, tone = "gold" }: { size?: number; tone?: "gold" | "silver" | "ghost" }) {
-  const fill = tone === "gold" ? "#e8b923" : tone === "silver" ? "#c9ced6" : "none";
-  const stroke = tone === "ghost" ? "currentColor" : "rgba(0,0,0,.35)";
+export type TrophyTone = "gold" | "silver" | "bronze" | "ghost";
+
+export function Trophy({ size = 56, tone = "gold" }: { size?: number; tone?: TrophyTone }) {
+  const fill = tone === "gold" ? "#e8b923" : tone === "silver" ? "#c9ced6" : tone === "bronze" ? "#c07a3c" : "none";
+  // Silver needs a firm outline to read on the light owner colors.
+  const stroke = tone === "ghost" ? "currentColor" : tone === "silver" ? "#5b6472" : "rgba(0,0,0,.35)";
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className={`w-trophy w-trophy-${tone}`}>
       <path d="M18 8h28v10c0 10-6 18-14 18S18 28 18 18z" fill={fill} stroke={stroke} strokeWidth="2" strokeDasharray={tone === "ghost" ? "3 3" : undefined} />

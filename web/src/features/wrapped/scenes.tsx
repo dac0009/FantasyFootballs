@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ARCHETYPES, BADGES, badgeValue, dash, firstName, num, ordinal, sceneCopy } from "./copy.mjs";
-import { Count, Emblem, FlapRow, Scoreboard, Stamp, Trophy, Words } from "./objects";
+import { Count, Emblem, FlapRow, Scoreboard, Stamp, Trophy, Words, type TrophyTone } from "./objects";
 import { prefersReducedMotion, useCountUp, useTypewriter } from "./motion";
 import type { OwnerWrap, SceneData, SceneType } from "./types";
 
@@ -134,16 +134,18 @@ export function TrophiesScene({ d, owner }: SceneProps<"trophies">) {
       <div className="w-shelf-wall">
         <div className="w-shelf" style={{ "--n": seasons.length } as CSSProperties}>
           {seasons.map((s, i) => {
-            const tone = d.titles.includes(s) ? "gold" : d.runner_ups.includes(s) ? "silver" : "ghost";
+            const tone: TrophyTone = d.titles.includes(s) ? "gold" : d.runner_ups.includes(s) ? "silver" : (d.thirds ?? []).includes(s) ? "bronze" : "ghost";
+            const size = tone === "gold" ? 46 : tone === "silver" ? 40 : tone === "bronze" ? 36 : 30;
             return (
               <div key={s} className={`w-shelf-slot is-${tone}`} style={delay(400 + i * 160)}>
-                <Trophy tone={tone} size={tone === "ghost" ? 34 : 44} />
+                <Trophy tone={tone} size={size} />
                 <span>{String(s).slice(2)}</span>
               </div>
             );
           })}
         </div>
         {!d.titles.length ? <div className="w-placard" style={delay(1600)}>Reserved</div> : null}
+        <div className="w-shelf-key" aria-hidden="true"><span><Trophy tone="gold" size={16} />1st</span><span><Trophy tone="silver" size={16} />2nd</span><span><Trophy tone="bronze" size={16} />3rd</span></div>
       </div>
     </Scene>
   );
