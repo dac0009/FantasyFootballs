@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T13:50:50+00:00",
+  "generated_at": "2026-12-22T16:49:45+00:00",
   "files": {
     "current.json": 37766,
     "drafts/2019.json": 44419,
@@ -13,7 +13,7 @@
     "game_of_week.json": 5369,
     "head_to_head.json": 601422,
     "matchups.json": 341882,
-    "meta.json": 1477,
+    "meta.json": 1426,
     "owners.json": 22564,
     "owners/abhik-patel.json": 43628,
     "owners/brandon-perez.json": 10704,
@@ -57,10 +57,11 @@
     "seasons/2023.json": 216034,
     "seasons/2024.json": 216437,
     "seasons/2025.json": 218217,
-    "seasons/2026.json": 192437,
+    "seasons/2026.json": 192392,
     "team_weeks.json": 538374,
     "trade_values.json": 177582,
+    "transactions/2026.json": 1590,
     "wrapped/2026.json": 133642
   },
-  "total_bytes": 9150025
+  "total_bytes": 9151519
 }

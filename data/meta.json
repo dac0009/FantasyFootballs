@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "pipeline_version": "1.0.0",
-  "generated_at": "2026-12-22T13:50:50+00:00",
+  "generated_at": "2026-12-22T16:49:45+00:00",
   "source": "espn",
   "league": {
     "league_id": 61253603,
@@ -32,7 +32,7 @@
     "roster_rows": 26253,
     "players": 722,
     "draft_picks": 1568,
-    "transactions": 0,
+    "transactions": 6,
     "head_to_head_pairs": 185
   },
   "limitations": [
@@ -42,8 +42,7 @@
     "2022: ESPN returned no transaction history.",
     "2023: ESPN returned no transaction history.",
     "2024: ESPN returned no transaction history.",
-    "2025: ESPN returned no transaction history.",
-    "2026: ESPN returned no transaction history."
+    "2025: ESPN returned no transaction history."
   ],
   "warnings": [
     "season 2019: 14 teams, expected 12. League size has changed over time, so this may be correct.",
