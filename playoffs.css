@@ -1,0 +1,115 @@
+/* The whole postseason on one board: weeks across, three lanes down.
+   Title bracket in mustard, placement games in teal, the consolation ladder
+   in plain ink. Quiet cards; only the title lane gets a shadow. */
+
+.fb { --fb-title: var(--mustard); --fb-place: var(--teal); --fb-ladder: var(--ink-faint); }
+
+/* ---- the board (wide screens) ---- */
+.fb-board { display: none; }
+@media (min-width: 1000px) {
+  .fb:not(.fb-compact) .fb-board {
+    display: grid; column-gap: 1.1rem;
+    grid-template-columns: 6.4rem repeat(var(--fb-weeks), minmax(0, 1fr)) minmax(0, .85fr);
+  }
+  .fb:not(.fb-compact) .fb-weekview { display: none; }
+}
+.fb-colhead { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: 0 .1rem .5rem; border-bottom: 3px solid var(--ink); }
+.fb-colhead b { font: 400 1.25rem/1 var(--font-poster); text-transform: uppercase; letter-spacing: .02em; }
+.fb-colhead small { font-size: .72rem; font-weight: 600; color: var(--ink-faint); }
+.fb-colhead.is-now { border-bottom-color: var(--red); }
+.fb-colhead.is-now small { color: var(--red); }
+
+.fb-lane { display: flex; flex-direction: column; justify-content: center; gap: .2rem; padding: 1rem .7rem 1rem .8rem; border-left: 6px solid var(--fb-lane, var(--ink)); border-bottom: 1px solid var(--rule); }
+.fb-lane b { font: 400 1.15rem/1 var(--font-poster); text-transform: uppercase; }
+.fb-lane small { font-size: .7rem; font-weight: 600; color: var(--ink-faint); line-height: 1.25; }
+.fb-lane-title { --fb-lane: var(--fb-title); }
+.fb-lane-placement { --fb-lane: var(--fb-place); }
+.fb-lane-ladder { --fb-lane: var(--fb-ladder); }
+
+.fb-cell { display: flex; flex-direction: column; gap: .5rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+.fb-cell.is-now { background: linear-gradient(90deg, transparent, rgba(240, 180, 35, .09) 12%, rgba(240, 180, 35, .09) 88%, transparent); }
+.fb-board .fb-cell-title { justify-content: space-around; gap: .8rem; padding: 1.1rem 0 1.3rem; }
+.fb-board .fb-cell-title .fb-slot { position: relative; }
+.fb-board .fb-cell-title:not(.fb-finish) .fb-slot::after { content: ""; position: absolute; top: 50%; right: calc(-.55rem - 3px); width: .55rem; border-top: 3px solid var(--ink); }
+.fb-finish { justify-content: center; }
+
+/* ---- a game ---- */
+.fb-slot { position: relative; display: block; color: inherit; text-decoration: none; background: var(--paper-light); border: 1.5px solid var(--rule); }
+.fb-slot-title { border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+a.fb-slot:hover { border-color: var(--ink); }
+a.fb-slot-title:hover { box-shadow: 3px 3px 0 var(--red); }
+a.fb-slot:focus-visible, .fb-tab:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.fb-slot.is-scheduled { border-color: var(--ink); }
+.fb-slot-title.is-scheduled { box-shadow: 3px 3px 0 var(--red); }
+.fb-slot.is-tbd, .fb-slot.is-set { border: 1.5px dashed var(--ink-faint); background: transparent; box-shadow: none; }
+.fb-slot.is-bye { box-shadow: none; border-style: dotted; border-color: var(--ink-faint); background: transparent; }
+
+.fb-row { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr) auto; gap: .45rem; align-items: center; padding: .38rem .55rem; font-size: .86rem; min-height: 2.15rem; }
+.fb-row + .fb-row { border-top: 1px solid var(--rule-soft); }
+.fb-seed { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; font: 400 .9rem/1 var(--font-poster); background: var(--ink); color: var(--paper-light); }
+.fb-team { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-score { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .84rem; }
+.fb-row.is-won { box-shadow: inset 4px 0 0 var(--fb-win, var(--ink)); }
+.fb-row.is-won .fb-team { font-weight: 800; }
+.fb-slot-title .fb-row.is-won { background: var(--fb-title); box-shadow: none; }
+.fb-slot-placement { --fb-win: var(--fb-place); }
+.fb-slot-ladder { --fb-win: var(--ink); }
+.fb-row.is-lost { color: var(--ink-faint); }
+.fb-row.is-lost .fb-seed { background: var(--rule); color: var(--ink); }
+.fb-row-note { grid-template-columns: 1fr; font-size: .78rem; font-style: italic; color: var(--ink-faint); }
+.fb-tag { position: absolute; top: -.6rem; left: .5rem; padding: .05rem .4rem; background: var(--fb-place); color: var(--paper-light); font-size: .64rem; font-weight: 800; letter-spacing: .02em; }
+.fb-slot-placement { margin-top: .35rem; }
+.fb-pending, .fb-quiet { margin: 0; padding: .55rem .6rem; border: 1.5px dashed var(--rule); font-size: .76rem; color: var(--ink-faint); }
+.fb-quiet { border: 0; padding: .2rem 0; }
+
+/* ---- champion and final places ---- */
+.fb-champ { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .7rem; padding: .8rem .9rem; border: 2.5px dashed var(--ink); color: var(--ink-faint); }
+.fb-champ.is-crowned { border-style: solid; background: var(--ink); color: var(--paper-light); box-shadow: 4px 4px 0 var(--red); }
+.fb-champ > div { display: grid; gap: .2rem; min-width: 0; }
+.fb-trophy { width: 44px; height: 44px; fill: transparent; stroke: currentColor; stroke-width: 2.4; stroke-dasharray: 4 3; }
+.fb-champ.is-crowned .fb-trophy { fill: var(--mustard); stroke: var(--mustard); stroke-dasharray: none; }
+.fb-champ-name { font: 400 1.2rem/1.05 var(--font-poster); text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.fb-champ.is-crowned .fb-champ-name { color: var(--mustard); }
+.fb-champ span { font-size: .74rem; font-weight: 600; }
+.fb-board .fb-champ { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+.fb-places { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; font-size: .82rem; }
+.fb-places li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .4rem; align-items: center; }
+.fb-places b { font: 400 1rem/1 var(--font-poster); }
+.fb-places a { color: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- one week at a time (phones, Home card) ---- */
+.fb-weekview { display: grid; gap: 1rem; }
+.fb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 2.5px solid var(--ink); }
+.fb-tab { display: grid; gap: .15rem; padding: .5rem .4rem; border: 0; border-left: 2.5px solid var(--ink); background: var(--paper-light); color: var(--ink); cursor: pointer; text-align: center; font: inherit; }
+.fb-tab:first-child { border-left: 0; }
+.fb-tab b { font: 400 1rem/1 var(--font-poster); text-transform: uppercase; }
+.fb-tab small { font-size: .68rem; font-weight: 600; color: var(--ink-faint); }
+.fb-tab[aria-selected="true"] { background: var(--ink); color: var(--paper-light); }
+.fb-tab[aria-selected="true"] small { color: var(--mustard); }
+.fb-week { display: grid; gap: 1.1rem; }
+.fb-weeklane h4 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; font-size: .9rem; font-weight: 800; }
+.fb-weeklane h4 small { margin-left: auto; font-size: .7rem; font-weight: 600; color: var(--ink-faint); }
+.fb-dot { width: .75rem; height: .75rem; flex: none; }
+.fb-dot-title { background: var(--fb-title); outline: 2px solid var(--ink); }
+.fb-dot-placement { background: var(--fb-place); }
+.fb-dot-ladder { background: var(--fb-ladder); }
+.fb-weekslots { display: grid; gap: .55rem; }
+@media (min-width: 640px) { .fb-weekslots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fb-weekslots .fb-slot.is-bye { display: none; }
+
+/* On the dark Home card */
+.poster-card-dark .fb-tab { background: transparent; color: var(--paper-light); border-color: var(--paper-light); }
+.poster-card-dark .fb-tabs { border-color: var(--paper-light); }
+.poster-card-dark .fb-tab small { color: #c8bfa9; }
+.poster-card-dark .fb-tab[aria-selected="true"] { background: var(--mustard); color: var(--ink); }
+.poster-card-dark .fb-tab[aria-selected="true"] small { color: var(--ink); }
+.poster-card-dark .fb-weeklane h4 { color: var(--paper-light); }
+.poster-card-dark .fb-weeklane h4 small, .poster-card-dark .fb-quiet, .poster-card-dark .fb-pending { color: #c8bfa9; }
+.poster-card-dark .fb-slot { color: var(--ink); }
+.poster-card-dark .fb-slot.is-tbd, .poster-card-dark .fb-slot.is-set { border-color: #c8bfa9; color: var(--paper-light); }
+.poster-card-dark .fb-row-note { color: #c8bfa9; }
+.poster-card-dark .fb-slot-title { box-shadow: 3px 3px 0 #000; }
+.poster-card-dark .fb-slot-title.is-scheduled { box-shadow: 3px 3px 0 var(--red-bright); }
+.poster-card-dark .fb-champ { border-color: var(--paper-light); color: #c8bfa9; }
+.poster-card-dark .fb-champ-name { color: var(--paper-light); }
+.poster-card-dark .fb-dot-title { outline-color: var(--paper-light); }
