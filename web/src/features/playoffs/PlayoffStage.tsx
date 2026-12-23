@@ -1,0 +1,458 @@
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { teamRoad, type BracketSlot, type BracketTeam, type FullBracket, type FullSlot, type TeamRoad } from "../../lib/bracket.mjs";
+import { useHeadToHead, useOwnerIndex } from "../../lib/data";
+import { points } from "../../lib/format";
+import type { H2HRecord, OwnerIndexRow, SeasonPayload } from "../../lib/types";
+import { Vehicle } from "../playoffRace/vehicles";
+import { Trophy } from "../wrapped/objects";
+import "./stage.css";
+
+/**
+ * The playoffs, as the front page: the title bracket drawn as two roads that
+ * meet at the trophy, every owner in their own car. Tap a team to light its
+ * road; tap a game for the face-off. Everyone outside the title bracket sits
+ * on the quiet lower deck underneath.
+ */
+
+type Game = BracketSlot | FullSlot;
+type Pick = { kind: "game"; key: string } | { kind: "team"; owner: string };
+
+const slotKey = (round: number, index: number) => `t-${round}-${index}`;
+const sideKey = (g: FullSlot) => `s-${g.week}-${g.matchup_id ?? `${g.stage}-${g.top?.seed ?? "x"}-${g.bottom?.seed ?? "x"}`}`;
+
+export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pickMatchupId }: {
+  bracket: FullBracket;
+  season: SeasonPayload;
+  kicker: ReactNode;
+  title: ReactNode;
+  deck?: ReactNode;
+  actions?: ReactNode;
+  /** The site's "matchup to watch", used as the first face-off when it's a title game. */
+  pickMatchupId?: string | null;
+}) {
+  const rounds = bracket.rounds;
+  const finalRound = rounds.length - 1;
+  const sideGames = useMemo<FullSlot[]>(() => {
+    // Once the title is decided, keep showing the last week's other games.
+    const week = bracket.currentWeek ?? bracket.titleWeek;
+    const thisWeek = bracket.weeks.find((w) => w.week === week) ?? null;
+    return thisWeek ? [...thisWeek.placement, ...thisWeek.ladder] : [];
+  }, [bracket]);
+
+  // Every game on the page, by key, so the panel can show any of them.
+  const games = useMemo(() => {
+    const map = new Map<string, Game>();
+    rounds.forEach((round, r) => round.slots.forEach((slot) => map.set(slotKey(r, slot.index), slot)));
+    sideGames.forEach((g) => map.set(sideKey(g), g));
+    return map;
+  }, [rounds, sideGames]);
+
+  const firstPick = useMemo<Pick | null>(() => {
+    if (bracket.champion) return { kind: "team", owner: bracket.champion.owner_id };
+    const live = [...games.entries()].filter(([k, g]) => k.startsWith("t-") && g.top && g.bottom && g.status !== "final" && g.status !== "bye");
+    const preferred = live.find(([, g]) => pickMatchupId && g.matchup_id === pickMatchupId) ?? live[0];
+    return preferred ? { kind: "game", key: preferred[0] } : null;
+  }, [games, bracket.champion, pickMatchupId]);
+
+  // Follow the default until the visitor picks something themselves.
+  const [chosen, setChosen] = useState<Pick | null>(null);
+  const pick = chosen ?? firstPick;
+  const setPick = (next: Pick | null | ((p: Pick | null) => Pick | null)) => setChosen((p) => (typeof next === "function" ? next(p ?? firstPick) : next));
+  const pickedOwner = pick?.kind === "team" ? pick.owner : null;
+  const road = useMemo(() => (pickedOwner ? teamRoad(bracket, pickedOwner) : null), [bracket, pickedOwner]);
+
+  const owners = useOwnerIndex();
+  const ownerRows = owners.state === "ready" ? owners.data : [];
+
+  const left = (r: number) => rounds[r].slots.slice(0, rounds[r].slots.length / 2);
+  const right = (r: number) => rounds[r].slots.slice(rounds[r].slots.length / 2);
+  const sideRounds = rounds.slice(0, finalRound).map((_, r) => r);
+
+  const matchProps = (r: number, slot: BracketSlot, mirror: boolean) => ({
+    slot, mirror, round: rounds[r].name, keyId: slotKey(r, slot.index),
+    current: rounds[r].week === bracket.currentWeek,
+    selected: pick?.kind === "game" && pick.key === slotKey(r, slot.index),
+    spotlight: road,
+    onGame: () => setPick({ kind: "game", key: slotKey(r, slot.index) }),
+    onTeam: (owner: string) => setPick((p) => (p?.kind === "team" && p.owner === owner ? firstPick : { kind: "team", owner })),
+    eliminated: bracket.eliminated,
+  });
+
+  const boardRef = useRef<HTMLDivElement>(null);
+  const wires = useWires(boardRef, bracket, road);
+  const final = rounds[finalRound].slots[0];
+
+  return (
+    <section className="ps" aria-labelledby="ps-title">
+      <div className="ps-head">
+        <p className="ps-kicker">{kicker}</p>
+        <h1 id="ps-title" className="ps-title">{title}</h1>
+        {deck}
+        {actions ? <div className="ps-actions">{actions}</div> : null}
+      </div>
+
+      <div className={`ps-board${road ? " is-spotlit" : ""}`} ref={boardRef} data-rounds={finalRound}>
+        <svg className="ps-wires" aria-hidden="true" width="100%" height="100%">
+          {wires.map((w) => (
+            <path key={w.id} d={w.d} pathLength={1} className={`ps-wire is-${w.state}${w.lit ? " is-lit" : ""}`} style={{ ["--delay" as string]: `${w.round * 0.28}s` }} />
+          ))}
+        </svg>
+        {sideRounds.map((r) => (
+          <div className={`ps-col ps-l ps-r${r}`} key={`l${r}`} style={{ gridArea: `l${r}` }}>
+            <p className="ps-round-name">{rounds[r].name}<small>Week {rounds[r].week}</small></p>
+            {left(r).map((slot) => <Match key={slot.index} {...matchProps(r, slot, false)} />)}
+          </div>
+        ))}
+        <div className="ps-center" style={{ gridArea: "c" }}>
+          <div className={`ps-cup${bracket.champion ? " is-won" : ""}`}><Trophy size={84} tone="gold" /></div>
+          <p className="ps-round-name">Championship<small>Week {rounds[finalRound].week}</small></p>
+          <Match {...matchProps(finalRound, final, false)} isFinal />
+          {bracket.champion ? (
+            <p className="ps-champ"><span>{bracket.season} champions</span>{bracket.champion.team_name}</p>
+          ) : null}
+        </div>
+        {sideRounds.slice().reverse().map((r) => (
+          <div className={`ps-col ps-rt ps-r${r}`} key={`r${r}`} style={{ gridArea: `r${r}` }}>
+            <p className="ps-round-name">{rounds[r].name}<small>Week {rounds[r].week}</small></p>
+            {right(r).map((slot) => <Match key={slot.index} {...matchProps(r, slot, true)} />)}
+          </div>
+        ))}
+      </div>
+
+      <div className="ps-panel" aria-live="polite">
+        {pick?.kind === "team" ? (
+          <TeamPanel owner={pick.owner} road={road} bracket={bracket} season={season} owners={ownerRows}
+            sideGame={sideGames.find((g) => g.top?.owner_id === pick.owner || g.bottom?.owner_id === pick.owner) ?? null}
+            onGame={(key) => setPick({ kind: "game", key })} gameKeyOf={(g) => [...games.entries()].find(([, x]) => x === g)?.[0] ?? null} />
+        ) : pick?.kind === "game" && games.get(pick.key) ? (
+          <FaceOff game={games.get(pick.key)!} gameKey={pick.key} bracket={bracket} season={season} owners={ownerRows}
+            onTeam={(owner) => setPick({ kind: "team", owner })} />
+        ) : (
+          <p className="ps-hint">Tap any team to light up its road to the trophy.</p>
+        )}
+      </div>
+
+      {sideGames.length ? (
+        <div className="ps-deck">
+          <p className="ps-deck-title">{bracket.currentWeek ? `Also playing in week ${bracket.currentWeek}` : `The rest of week ${bracket.titleWeek}`}</p>
+          <div className="ps-deck-games">
+            {sideGames.map((g) => (
+              <button type="button" key={sideKey(g)} className={`ps-chip${pick?.kind === "game" && pick.key === sideKey(g) ? " is-on" : ""}`}
+                onClick={() => setPick({ kind: "game", key: sideKey(g) })} aria-pressed={pick?.kind === "game" && pick.key === sideKey(g)}>
+                <em>{g.stage === "Consolation" ? "Consolation" : `For ${g.stage}`}</em>
+                {[g.top, g.bottom].map((t, j) => {
+                  const lost = g.status === "final" && !!g.winner && t?.owner_id !== g.winner ? "is-lost" : undefined;
+                  const score = t?.score ?? t?.live ?? null;
+                  return [
+                    <span key={`n${j}`} className={lost}>{chipTeam(t, g.from?.[j])}</span>,
+                    <i key={`s${j}`} className={lost}>{score != null ? points(score, 2) : ""}</i>,
+                  ];
+                })}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+const short = (round: string) => (round === "Semifinals" ? "Semifinal" : round === "Championship" ? "Final" : round);
+
+function chipTeam(t: BracketTeam | null, from?: string | null) {
+  if (!t) return <span className="ps-from">{from ?? "TBD"}</span>;
+  return <><b>{t.seed}</b>{t.team_name}</>;
+}
+
+/* ------------------------------------------------------------------ games */
+
+function Match({ slot, mirror, round, keyId, current, selected, spotlight, onGame, onTeam, eliminated, isFinal }: {
+  slot: BracketSlot; mirror: boolean; round: string; keyId: string; current: boolean; selected: boolean;
+  spotlight: TeamRoad | null; onGame: () => void; onTeam: (owner: string) => void;
+  eliminated: Record<string, string>; isFinal?: boolean;
+}) {
+  const live = slot.status === "scheduled" && (slot.top?.live != null || slot.bottom?.live != null);
+  const label = slot.status === "bye" ? "Bye"
+    : slot.status === "final" ? "Final"
+    : live ? "Live"
+    : current ? "This week"
+    : `Week ${slot.week}`;
+  const onRoad = spotlight?.steps.some((s) => s.week === slot.week && s.index === slot.index);
+  const playable = slot.status !== "bye" && !!(slot.top || slot.bottom);
+  return (
+    <div className={`ps-match is-${slot.status}${current ? " is-current" : ""}${selected ? " is-selected" : ""}${onRoad ? " is-road" : ""}${isFinal ? " is-final" : ""}`} data-key={keyId}>
+      {playable ? (
+        <button type="button" className="ps-match-label" onClick={onGame} aria-pressed={selected}
+          aria-label={`${round} face-off${slot.top && slot.bottom ? `: ${slot.top.team_name} vs ${slot.bottom.team_name}` : ""}`}>
+          <span className={live ? "ps-live" : undefined}><span className="ps-match-round">{short(round)} · </span>{label}</span>
+          <i aria-hidden="true">Face-off ›</i>
+        </button>
+      ) : (
+        <p className="ps-match-label"><span><span className="ps-match-round">{short(round)} · </span>{label}</span></p>
+      )}
+      {[slot.top, slot.bottom].map((t, i) => {
+        if (slot.status === "bye" && i === 1) return null;
+        if (!t) return <p className="ps-team is-empty" key={i}>{slot.from?.[i] ?? "To be decided"}</p>;
+        const won = slot.winner === t.owner_id && slot.status === "final";
+        const lost = slot.status === "final" && slot.winner && slot.winner !== t.owner_id;
+        const lit = spotlight?.owner_id === t.owner_id;
+        const score = t.score ?? t.live ?? null;
+        return (
+          <button type="button" key={t.owner_id} onClick={() => onTeam(t.owner_id)} aria-pressed={lit}
+            className={`ps-team${won ? " is-won" : ""}${lost ? " is-lost" : ""}${lit ? " is-lit" : ""}`}>
+            <b className="ps-seed">{t.seed}</b>
+            <svg className="ps-car" viewBox="-66 -70 132 76" aria-hidden="true">
+              <g transform={mirror ? "scale(-1 1)" : undefined}><Vehicle ownerId={t.owner_id} wrecked={!!eliminated[t.owner_id] && !lit} /></g>
+            </svg>
+            <span className="ps-name">{t.team_name}</span>
+            {score != null ? <span className="ps-score">{points(score, 2)}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ wires */
+
+interface Wire { id: string; d: string; state: "won" | "open"; lit: boolean; round: number }
+
+/** Measures the drawn games and connects each one to the game its winner goes to. */
+function useWires(ref: React.RefObject<HTMLDivElement | null>, bracket: FullBracket, road: TeamRoad | null): Wire[] {
+  const [wires, setWires] = useState<Wire[]>([]);
+  useLayoutEffect(() => {
+    const board = ref.current;
+    if (!board) return;
+    const draw = () => {
+      const box = board.getBoundingClientRect();
+      const rect = (key: string) => {
+        const el = board.querySelector<HTMLElement>(`[data-key="${key}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top, cx: r.left - box.left + r.width / 2, cy: r.top - box.top + r.height / 2 };
+      };
+      const out: Wire[] = [];
+      for (let r = 1; r < bracket.rounds.length; r++) {
+        for (const slot of bracket.rounds[r].slots) {
+          const to = rect(slotKey(r, slot.index));
+          if (!to) continue;
+          [0, 1].forEach((side) => {
+            const feeder = bracket.rounds[r - 1].slots[slot.index * 2 + side];
+            const from = feeder && rect(slotKey(r - 1, feeder.index));
+            if (!from) return;
+            const across = Math.abs(to.cx - from.cx) > Math.abs(to.cy - from.cy);
+            let d: string;
+            if (across) {
+              const sx = to.cx > from.cx ? from.r : from.l;
+              const ex = to.cx > from.cx ? to.l : to.r;
+              const ey = r === bracket.rounds.length - 1 ? to.cy : to.t + (to.b - to.t) * (side ? 0.7 : 0.45);
+              const mx = (sx + ex) / 2;
+              d = `M${sx} ${from.cy} H${mx} V${ey} H${ex}`;
+            } else {
+              const sy = to.cy > from.cy ? from.b : from.t;
+              const ey = to.cy > from.cy ? to.t : to.b;
+              const ex = to.cx + (side ? 18 : -18);
+              const my = (sy + ey) / 2;
+              d = `M${from.cx} ${sy} V${my} H${ex} V${ey}`;
+            }
+            const done = !!feeder.winner && (feeder.status === "final" || feeder.status === "bye");
+            const step = road?.steps[r - 1];
+            const lit = !!step && step.index === feeder.index && (step.result === "won" || step.result === "bye" || step.result === "next" || step.result === "later");
+            out.push({ id: `${r}-${slot.index}-${side}`, d, state: done ? "won" : "open", lit, round: r });
+          });
+        }
+      }
+      setWires(out);
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [ref, bracket, road]);
+  return wires;
+}
+
+/* ------------------------------------------------------------------ panels */
+
+interface Form {
+  avg: number | null; high: number | null; allPlay: string | null; allPlayPct: number | null;
+  last: { week: number; score: number; result: string }[]; lastAvg: number | null; record: string | null; seed: number | null;
+}
+
+function formOf(season: SeasonPayload, owner: string): Form {
+  const row = season.standings.find((s) => s.owner_id === owner);
+  const series = (season.weekly_series ?? []).filter((w) => w.owner_id === owner && w.score != null).sort((a, b) => a.week - b.week);
+  const last = series.slice(-3).map((w) => ({ week: w.week, score: w.score as number, result: w.result as string }));
+  return {
+    avg: row?.avg_score ?? null,
+    high: series.length ? Math.max(...series.map((w) => w.score as number)) : null,
+    allPlay: row?.all_play_record ?? null,
+    allPlayPct: row?.all_play_win_pct ?? null,
+    last,
+    lastAvg: last.length ? last.reduce((t, w) => t + w.score, 0) / last.length : null,
+    record: row?.record ?? null,
+    seed: row?.playoff_seed ?? null,
+  };
+}
+
+function ownerOf(rows: OwnerIndexRow[], id: string) {
+  return rows.find((o) => o.owner_id === id) ?? null;
+}
+
+function FaceOff({ game, gameKey, bracket, season, owners, onTeam }: {
+  game: Game; gameKey: string; bracket: FullBracket; season: SeasonPayload; owners: OwnerIndexRow[]; onTeam: (owner: string) => void;
+}) {
+  const teams = [game.top, game.bottom];
+  const both = !!(game.top && game.bottom);
+  const h2h = useHeadToHead();
+  const pair = both && h2h.state === "ready" ? findPair(h2h.data, game.top!.owner_id, game.bottom!.owner_id) : null;
+  const isTitle = gameKey.startsWith("t-");
+  const roundIndex = isTitle ? Number(gameKey.split("-")[1]) : -1;
+  const round = isTitle ? bracket.rounds[roundIndex] : null;
+  const stage = round?.name ?? ("stage" in game && game.stage ? (game.stage === "Consolation" ? "Consolation ladder" : `${game.stage} game`) : "Postseason");
+  const next = !isTitle ? null
+    : roundIndex === bracket.rounds.length - 1 ? "Winner is the champion."
+    : roundIndex === bracket.rounds.length - 2 ? `Winner plays for the title in week ${bracket.titleWeek}.`
+    : `Winner goes to the ${bracket.rounds[roundIndex + 1].name.toLowerCase()} in week ${bracket.rounds[roundIndex + 1].week}.`;
+  const winner = game.status === "final" ? teams.find((t) => t?.owner_id === game.winner) : null;
+  const loser = game.status === "final" ? teams.find((t) => t && t.owner_id !== game.winner) : null;
+
+  return (
+    <div className="ps-face">
+      <p className="ps-panel-kicker">{stage} · week {game.week}{game.status === "final" ? " · final" : ""}</p>
+      <div className="ps-face-grid">
+        {teams.map((t, i) => t ? (
+          <Side key={t.owner_id} team={t} form={formOf(season, t.owner_id)} owner={ownerOf(owners, t.owner_id)} mirror={i === 1}
+            won={game.winner === t.owner_id && game.status === "final"} onTeam={onTeam} />
+        ) : (
+          <div className="ps-side is-empty" key={i}><p>{game.from?.[i] ?? "To be decided"}</p></div>
+        ))}
+        <p className="ps-vs" aria-hidden="true">vs</p>
+        {both ? <Tape a={formOf(season, game.top!.owner_id)} b={formOf(season, game.bottom!.owner_id)} /> : null}
+      </div>
+      <ul className="ps-facts">
+        {game.status === "scheduled" && (game.top?.live != null || game.bottom?.live != null) ? (
+          <li>Live: {game.top?.team_name} {points(game.top?.live ?? 0, 2)}, {game.bottom?.team_name} {points(game.bottom?.live ?? 0, 2)}. Updates with each data refresh.</li>
+        ) : null}
+        {winner && loser ? (
+          <li><b>{winner.team_name}</b> won {points(winner.score, 2)}–{points(loser.score, 2)}, by {points((winner.score ?? 0) - (loser.score ?? 0), 2)}.</li>
+        ) : null}
+        {pair ? <li>{pairLine(pair, game.top!, game.bottom!, isTitle)}</li> : both && h2h.state === "loading" ? <li className="ps-muted">Checking the all-time series…</li> : null}
+        {next && game.status !== "final" ? <li>{next}</li> : null}
+      </ul>
+    </div>
+  );
+}
+
+function Side({ team, form, owner, mirror, won, onTeam }: {
+  team: BracketTeam; form: Form; owner: OwnerIndexRow | null; mirror: boolean; won: boolean; onTeam: (o: string) => void;
+}) {
+  const max = Math.max(160, ...form.last.map((w) => w.score));
+  const floor = 60;
+  return (
+    <button type="button" className={`ps-side${mirror ? " is-right" : ""}${won ? " is-won" : ""}`} onClick={() => onTeam(team.owner_id)}>
+      <svg className="ps-side-car" viewBox="-66 -70 132 76" aria-hidden="true">
+        <g transform={mirror ? "scale(-1 1)" : undefined}><Vehicle ownerId={team.owner_id} /></g>
+      </svg>
+      <span className="ps-side-name"><b>{team.seed}</b>{team.team_name}</span>
+      <span className="ps-side-owner">{owner?.name ?? ""}{form.record ? ` · ${form.record}` : ""}{owner?.championships ? ` · ${owner.championships}× champ` : ""}</span>
+      <span className="ps-form-label">Last {form.last.length} games</span>
+      <span className="ps-form" role="img" aria-label={`Last ${form.last.length} weeks: ${form.last.map((w) => points(w.score, 1)).join(", ")}`}>
+        {form.last.map((w) => (
+          <span key={w.week} className={`is-${(w.result || "").toLowerCase()}`} style={{ ["--h" as string]: `${Math.round(Math.max(6, ((w.score - floor) / (max - floor)) * 70))}%` }}>
+            <i>{Math.round(w.score)}</i><small>Wk {w.week}</small>
+          </span>
+        ))}
+      </span>
+    </button>
+  );
+}
+
+/** Tale of the tape: the same four numbers for both teams, the better one lit. */
+function Tape({ a, b }: { a: Form; b: Form }) {
+  const rows: [string, number | null, number | null, (v: number | null, f: Form) => string][] = [
+    ["Season average", a.avg, b.avg, (v) => points(v, 1)],
+    ["Last 3 games", a.lastAvg, b.lastAvg, (v) => points(v, 1)],
+    ["Best week", a.high, b.high, (v) => points(v, 1)],
+    ["All-play record", a.allPlayPct, b.allPlayPct, (_, f) => f.allPlay ?? "–"],
+  ];
+  return (
+    <dl className="ps-tape">
+      {rows.map(([label, x, y, fmt]) => {
+        const edge = x != null && y != null && x !== y ? (x > y ? "a" : "b") : null;
+        return (
+          <div key={label}>
+            <dd className={edge === "a" ? "is-edge" : undefined}>{fmt(x, a)}</dd>
+            <dt>{label}</dt>
+            <dd className={edge === "b" ? "is-edge" : undefined}>{fmt(y, b)}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function findPair(all: Record<string, H2HRecord>, a: string, b: string): H2HRecord | null {
+  return all[`${a}__${b}`] ?? all[`${b}__${a}`] ?? null;
+}
+
+function pairLine(pair: H2HRecord, a: BracketTeam, b: BracketTeam, titleGame: boolean) {
+  const leftIsA = pair.left_owner_id === a.owner_id;
+  const aw = leftIsA ? pair.overall.left_wins : pair.overall.right_wins;
+  const bw = leftIsA ? pair.overall.right_wins : pair.overall.left_wins;
+  const po = pair.playoff.games;
+  const lead = aw === bw ? `All-time series is tied ${aw}–${bw}` : aw > bw ? `${a.team_name} lead the all-time series ${aw}–${bw}` : `${b.team_name} lead the all-time series ${bw}–${aw}`;
+  const extra = po ? `, ${po} playoff meeting${po === 1 ? "" : "s"}` : titleGame ? ", first playoff meeting" : "";
+  return <>{lead}{extra}. <Link to={`/head-to-head?a=${a.owner_id}&b=${b.owner_id}`} className="ps-link">Full rivalry</Link></>;
+}
+
+function TeamPanel({ owner, road, bracket, season, owners, sideGame, onGame, gameKeyOf }: {
+  owner: string; road: TeamRoad | null; bracket: FullBracket; season: SeasonPayload; owners: OwnerIndexRow[];
+  sideGame: FullSlot | null; onGame: (key: string) => void; gameKeyOf: (g: Game) => string | null;
+}) {
+  const row = season.standings.find((s) => s.owner_id === owner);
+  const who = ownerOf(owners, owner);
+  const name = (row?.team_name ?? owner).replace(/\s+/g, " ").replace(/^[•·.\s-]+/, "").trim();
+  const status = !road ? (sideGame ? `On the consolation ladder this week.` : "Season over.")
+    : road.status === "champion" ? `${bracket.season} champions.`
+    : road.status === "out" ? `Out in the ${road.outRound === "Round 1" ? "first round" : road.outRound?.toLowerCase()}.${sideGame?.stage && sideGame.stage !== "Consolation" ? ` Playing for ${sideGame.stage} this week.` : ""}`
+    : road.winsToTitle === 1 ? "One win from the title." : `${road.winsToTitle} wins from the title.`;
+  const sideKey = sideGame ? gameKeyOf(sideGame) : null;
+  return (
+    <div className="ps-teampanel">
+      <p className="ps-panel-kicker">{row?.playoff_seed ? `Seed ${row.playoff_seed}` : "Team"}{row?.record ? ` · ${row.record}` : ""}{who?.name ? ` · ${who.name}` : ""}</p>
+      <h2 className="ps-panel-title">
+        <Link to={`/owners/${owner}`} className="ps-link-quiet">{name}</Link>
+      </h2>
+      <p className="ps-status">{status}{who?.championships ? <span> {who.championships} title{who.championships === 1 ? "" : "s"} all-time.</span> : null}</p>
+      {road ? (
+        <ol className="ps-road">
+          {road.steps.map((s) => (
+            <li key={s.round} className={`is-${s.result}`}>
+              <b>{s.round}</b>
+              <span>{stepLine(s)}</span>
+              {s.me && s.opponent && (s.result === "next" || s.result === "won" || s.result === "lost") ? (
+                <button type="button" className="ps-link" onClick={() => onGame(slotKey(bracket.rounds.findIndex((r) => r.name === s.round), s.index))}>Face-off</button>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : sideKey ? (
+        <p><button type="button" className="ps-link" onClick={() => onGame(sideKey)}>See this week's game</button></p>
+      ) : null}
+    </div>
+  );
+}
+
+function stepLine(s: TeamRoad["steps"][number]): string {
+  const opp = s.opponent ? `${s.opponent.team_name} (${s.opponent.seed})` : s.waitingOn?.toLowerCase() ?? "to be decided";
+  switch (s.result) {
+    case "bye": return "Earned a first-round bye";
+    case "won": return `Beat ${opp}, ${points(s.me?.score, 2)}–${points(s.opponent?.score, 2)}`;
+    case "lost": return `Lost to ${opp}, ${points(s.me?.score, 2)}–${points(s.opponent?.score, 2)}`;
+    case "tied": return `Tied ${opp}`;
+    case "next": return `Week ${s.week}: vs ${opp}`;
+    default: return s.waitingOn ? `Week ${s.week}: vs the ${s.waitingOn.toLowerCase()}` : `Week ${s.week}`;
+  }
+}

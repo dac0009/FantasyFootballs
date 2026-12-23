@@ -40,7 +40,8 @@ from __future__ import annotations
 import statistics
 from collections.abc import Sequence
 
-from .constants import GAME_REGULAR
+from .constants import GAME_PLAYOFF, GAME_REGULAR
+from .extract import championship_week, winners_stage
 from .metrics import filter_weeks, r2, r3
 
 WEIGHTS = {
@@ -113,6 +114,14 @@ def select_game_of_the_week(
     ]
     if not candidates:
         return None
+    # In the playoffs the title bracket is the only story: never feature a
+    # consolation or placement game while a winners-bracket game is on.
+    title_games = [m for m in candidates if m.get("game_type") == GAME_PLAYOFF]
+    if title_games:
+        candidates = title_games
+    title_week = championship_week(
+        {"regular_season_weeks": regular_season_weeks, "playoff_team_count": playoff_team_count}
+    )
 
     standings_by_owner = {s["owner_id"]: s for s in standings}
 
@@ -138,6 +147,9 @@ def select_game_of_the_week(
             max_leverage=max_leverage,
         )
         score = sum(WEIGHTS[name] * value for name, value in components.items())
+        stage = playoff_stage(matchup, title_week)
+        if stage:
+            reasons.insert(0, STAGE_REASONS[stage])
         scored.append(
             {
                 "matchup_id": matchup["matchup_id"],
@@ -152,6 +164,7 @@ def select_game_of_the_week(
                 "weights": WEIGHTS,
                 "reasons": reasons,
                 "projection": _projection(home, away, standings_by_owner),
+                "stage": stage,
             }
         )
 
@@ -171,6 +184,21 @@ def select_game_of_the_week(
         "pick": scored[0],
         "ranked": scored,
     }
+
+
+#: What's at stake in each round of the title bracket.
+STAGE_REASONS = {
+    "Championship": "the championship game",
+    "Semifinal": "a semifinal: the winner plays for the title",
+    "Round 1": "a Round 1 playoff game: lose and you're out",
+}
+
+
+def playoff_stage(matchup: dict, title_week: int | None) -> str | None:
+    """Championship, Semifinal or Round 1 for a title-bracket game."""
+    if matchup.get("game_type") != GAME_PLAYOFF:
+        return None
+    return winners_stage(matchup["week"], title_week)
 
 
 def next_unplayed_week(matchups: Sequence[dict], season: int) -> int | None:

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { gameTypeLabel, points } from "../lib/format";
+import { matchupLabel, points } from "../lib/format";
 import type { Matchup } from "../lib/types";
 import { OwnerLink, RivalryLink } from "./primitives";
 
@@ -97,7 +97,7 @@ export function ScoreboardRow({ matchup, showType }: { matchup: Matchup; showTyp
           </RivalryLink>
         )}
         {showType && matchup.game_type !== "regular" ? (
-          <div style={{ marginTop: "0.2rem" }}>{gameTypeLabel(matchup.game_type)}</div>
+          <div style={{ marginTop: "0.2rem" }}>{matchupLabel(matchup)}</div>
         ) : null}
       </div>
     </div>

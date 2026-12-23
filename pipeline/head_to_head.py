@@ -127,6 +127,7 @@ def _meeting_ref(row: dict) -> dict:
         "week": row["week"],
         "matchup_id": row.get("matchup_id"),
         "game_type": row["game_type"],
+        "stage": row.get("stage"),
         "left_team_name": row.get("team_name"),
         "right_team_name": row.get("opponent_team_name"),
         "left_score": row["score"],

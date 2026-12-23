@@ -16,7 +16,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/home", label: "Home", end: true },
-  { to: "/playoff-race", label: "Playoff Race" },
+  { to: "/playoffs", label: "Playoffs" },
   { to: "/records", label: "Records" },
   { to: "/owners", label: "Owners" },
   { to: "/fourteen", label: "Fourteen and Fantasy" },

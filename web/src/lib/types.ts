@@ -52,6 +52,8 @@ export interface Matchup {
   combined: number | null;
   home_seed?: number | null;
   away_seed?: number | null;
+  /** Postseason name from the pipeline: Round 1, Semifinal, Championship, 3rd place, 5th place, Consolation, Bye. */
+  stage?: string | null;
 }
 
 export interface TeamWeek {
@@ -479,6 +481,8 @@ export interface GameOfWeekCandidate {
   components: Record<string, number>;
   weights: Record<string, number>;
   reasons: string[];
+  /** Championship, Semifinal or Round 1 when it's a title-bracket game. */
+  stage?: string | null;
   preview?: MatchupPreview | null;
   projection: {
     basis: string;

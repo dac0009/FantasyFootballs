@@ -18,6 +18,8 @@ export const sectionLabels: Record<string,string> = {
 };
 export const copyLabels: Record<string, string> = {
   'home.headline': 'Front-page headline', 'home.intro': 'Front-page introduction',
+  'home.playoffs.headline': 'Front-page headline · playoffs', 'home.playoffs.intro': 'Front-page introduction · playoffs',
+  'playoffs.headline': 'Playoffs page headline',
   'home.announcement': 'League announcement', 'owners.intro': 'Owner directory introduction',
   'masthead.motto': 'Masthead motto',
   'owner.overview': 'Owner profile · career heading',
@@ -56,7 +58,7 @@ export async function preparePhoto(file: File): Promise<string> {
 }
 
 export const copyDefaults: Record<string,string> = {
-  'home.headline':'', 'home.intro':'', 'home.announcement':'', 'owners.intro':'Career records by owner · Regular season',
+  'home.headline':'', 'home.intro':'', 'home.playoffs.headline':'', 'home.playoffs.intro':'', 'playoffs.headline':'', 'home.announcement':'', 'owners.intro':'Career records by owner · Regular season',
   'masthead.motto':'', 'owner.overview':'Career overview', 'owner.collection':'Owners',
   'masthead.title':'The Record', 'masthead.folio':'Fantasy football',
   ...Object.fromEntries(Object.entries(editorialCatalog).map(([key,value])=>[key,value.fallback])),

@@ -29,6 +29,7 @@ import NotFound from "./pages/NotFound";
 const PlayoffRace = lazy(() => import("./features/playoffRace/PlayoffRace"));
 // Wrapped is animation-heavy and seasonal, so it also loads only when visited.
 const Wrapped = lazy(() => import("./features/wrapped/WrappedPage"));
+const Playoffs = lazy(() => import("./features/playoffs/PlayoffsPage"));
 
 function AppEntrance(){
   const {ready,session,member}=useEditorial();
@@ -61,7 +62,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/" element={<AppEntrance />} />
         <Route path="/home" element={<Home meta={meta.data} />} />
-        <Route path="/playoffs" element={<Navigate replace to="/playoff-race" />} />
+        <Route path="/playoffs" element={<Suspense fallback={<Loading what="the bracket" />}><Playoffs meta={meta.data} /></Suspense>} />
         <Route path="/playoff-race" element={<Suspense fallback={<Loading what="the race" />}><PlayoffRace /></Suspense>} />
         <Route path="/wrapped/*" element={<Suspense fallback={<Loading what="Wrapped" />}><Wrapped /></Suspense>} />
         <Route path="/trade-analyzer" element={<TradeAnalyzer />} />

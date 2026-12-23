@@ -206,10 +206,77 @@ class TestChampion:
         assert finish["last_place_team_id"] == 1
         assert finish["source"] == "rankCalculatedFinal"
 
+    def test_mid_playoffs_a_round_one_winner_is_not_the_champion(self):
+        # 2026: 14-week regular season, 6-team playoff, so the final is Week 17.
+        meta = {"season": 2026, "regular_season_weeks": 14, "playoff_team_count": 6}
+        round_one = [
+            {"game_type": GAME_PLAYOFF, "completed": True, "is_bye": False, "week": 15,
+             "winner": "AWAY", "home_team_id": 3, "away_team_id": 6, "combined": 286.0},
+            {"game_type": GAME_PLAYOFF, "completed": True, "is_bye": False, "week": 15,
+             "winner": "AWAY", "home_team_id": 4, "away_team_id": 5, "combined": 214.0},
+        ]
+        finish = extract.determine_champion(meta, round_one, [])
+        assert finish["champion_team_id"] is None
+        assert finish["runner_up_team_id"] is None
+        assert finish["source"] is None
+
+    def test_the_title_week_game_crowns_the_champion(self):
+        meta = {"season": 2026, "regular_season_weeks": 14, "playoff_team_count": 6}
+        games = [
+            {"game_type": GAME_PLAYOFF, "completed": True, "is_bye": False, "week": 16,
+             "winner": "HOME", "home_team_id": 1, "away_team_id": 6, "combined": 260.0},
+            {"game_type": GAME_PLAYOFF, "completed": True, "is_bye": False, "week": 17,
+             "winner": "HOME", "home_team_id": 1, "away_team_id": 2, "combined": 240.0},
+        ]
+        finish = extract.determine_champion(meta, games, [])
+        assert (finish["champion_team_id"], finish["runner_up_team_id"]) == (1, 2)
+
+    def test_championship_week_from_settings(self):
+        assert extract.championship_week({"regular_season_weeks": 13, "playoff_team_count": 6}) == 16
+        assert extract.championship_week({"regular_season_weeks": 14, "playoff_team_count": 6}) == 17
+        assert extract.championship_week({"regular_season_weeks": 14, "playoff_team_count": 4}) == 16
+        assert extract.championship_week({"season": 2024}) is None
+
     def test_no_data_means_no_champion_not_a_guess(self):
         finish = extract.determine_champion({"season": 2026}, [], [])
         assert finish["champion_team_id"] is None
         assert finish["source"] is None
+
+
+class TestPostseasonNames:
+    META = {"season": 2026, "regular_season_weeks": 14, "playoff_team_count": 6}
+
+    @staticmethod
+    def g(week, tier, home, away, winner="UNDECIDED", game_type=GAME_PLAYOFF, bye=False):
+        return {"week": week, "playoff_tier": tier, "home_team_id": home, "away_team_id": away,
+                "winner": winner, "completed": winner in ("HOME", "AWAY"), "is_bye": bye, "game_type": game_type}
+
+    def test_names_every_game_of_a_six_team_postseason(self):
+        g, W, C, L = self.g, "WINNERS_BRACKET", "WINNERS_CONSOLATION_LADDER", "LOSERS_CONSOLATION_LADDER"
+        games = [
+            g(14, None, 1, 2, "HOME", game_type="regular"),
+            g(15, W, 1, None, "BYE", bye=True), g(15, W, 2, None, "BYE", bye=True),
+            g(15, W, 3, 6, "AWAY"), g(15, W, 4, 5, "AWAY"),
+            g(15, L, 7, 8, "HOME", game_type="consolation"),
+            g(16, W, 1, 5, "HOME"), g(16, W, 2, 6, "AWAY"),
+            g(16, C, 3, 4, "HOME", game_type="consolation"),
+            g(17, W, 1, 6), g(17, C, 2, 5, game_type="consolation"), g(17, C, 3, 4, game_type="consolation"),
+        ]
+        extract.label_postseason(self.META, games)
+        assert [x["stage"] for x in games] == [
+            None, "Bye", "Bye", "Round 1", "Round 1", "Consolation",
+            "Semifinal", "Semifinal", "5th place",
+            "Championship", "3rd place", "5th place",
+        ]
+
+    def test_a_third_place_game_is_named_before_it_is_played(self):
+        g = self.g
+        games = [
+            g(16, "WINNERS_BRACKET", 1, 5, "AWAY"), g(16, "WINNERS_BRACKET", 2, 6, "HOME"),
+            g(17, "WINNERS_CONSOLATION_LADDER", 1, 6, game_type="consolation"),
+        ]
+        extract.label_postseason(self.META, games)
+        assert games[-1]["stage"] == "3rd place"
 
 
 class TestRosterExtraction:

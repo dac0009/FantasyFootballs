@@ -5,7 +5,7 @@ import { currentOwners, currentRivalries, type RivalrySort } from "../lib/rivalr
 import { useSearchParams } from "react-router-dom";
 import { Band, Empty, ErrorState, Figure, Loading, Metric, OwnerLink, WeekLink } from "../components/primitives";
 import { useHeadToHead, useOwnerIndex, pairKey } from "../lib/data";
-import { gameTypeLabel, points, signed, total } from "../lib/format";
+import { matchupLabel, points, signed, total } from "../lib/format";
 import type { H2HRecord, Meeting, ScopeRecord } from "../lib/types";
 
 /**
@@ -258,7 +258,7 @@ export default function HeadToHead() {
                           {m.rightTeam}
                         </td>
                         <td>{points(m.margin)}</td>
-                        <td data-secondary="true">{gameTypeLabel(m.game_type)}</td>
+                        <td data-secondary="true">{matchupLabel(m)}</td>
                       </tr>
                     );
                   })}
@@ -380,7 +380,7 @@ function SeriesGame({
           <WeekLink season={m.season} week={m.week}>
             {m.season} week {m.week}
           </WeekLink>
-          {m.game_type !== "regular" ? `, ${gameTypeLabel(m.game_type)}` : ""}
+          {m.game_type !== "regular" ? `, ${matchupLabel(m)}` : ""}
         </div>
       </div>
       <div className="figure" style={{ fontSize: "1.2rem" }}>

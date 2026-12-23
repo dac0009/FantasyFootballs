@@ -1,6 +1,6 @@
 import type { Matchup, SeasonPayload } from "./types";
 
-export interface BracketTeam { owner_id: string; team_name: string; seed: number | null; score: number | null }
+export interface BracketTeam { owner_id: string; team_name: string; seed: number | null; score: number | null; live?: number | null }
 export interface BracketSlot {
   index: number;
   week: number;
@@ -51,3 +51,23 @@ export interface FullBracket extends Bracket {
 }
 export function buildFullBracket(season: SeasonPayload | null | undefined): FullBracket | null;
 export function postseasonRound(week: number | null | undefined, regularWeeks: number | null | undefined, playoffTeams: number | null | undefined): "Round 1" | "Semifinals" | "Championship" | null;
+
+export interface RoadStep {
+  round: "Round 1" | "Semifinals" | "Championship";
+  week: number;
+  index: number;
+  result: "bye" | "won" | "lost" | "tied" | "next" | "later";
+  me: BracketTeam | null;
+  opponent: BracketTeam | null;
+  waitingOn: string | null;
+}
+export interface TeamRoad {
+  owner_id: string;
+  seed: number | null;
+  steps: RoadStep[];
+  outRound: string | null;
+  status: "champion" | "out" | "alive";
+  winsToTitle: number;
+}
+export function teamRoad(bracket: Bracket | null | undefined, ownerId: string | null | undefined): TeamRoad | null;
+export function bracketHeadline(bracket: Bracket | null | undefined): string | null;

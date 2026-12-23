@@ -4,7 +4,9 @@ import { Scoreboard } from "../components/Scoreboard";
 import { Band, Empty, ErrorState, Figure, Loading, OwnerLink } from "../components/primitives";
 import { SeasonAnalytics } from "./CurrentSeason";
 import { useSeason } from "../lib/data";
-import { gameTypeLabel, points, total } from "../lib/format";
+import { matchupLabel, points, total } from "../lib/format";
+import { buildFullBracket } from "../lib/bracket.mjs";
+import { FullBracketBoard } from "../features/playoffs/Bracket";
 
 export default function Season() {
   const { year } = useParams();
@@ -14,6 +16,8 @@ export default function Season() {
   if (season.state === "error") return <ErrorState error={season.error} what={`The ${year} season`} />;
 
   const data = season.data;
+  // Every team's postseason on one board; the plain game list is only the fallback.
+  const postseasonBoard = buildFullBracket(data);
 
   return (
     <div>
@@ -67,7 +71,8 @@ export default function Season() {
 
         {data.bracket.has_playoffs ? (
           <>
-            <Band title={<EditableText id="site.season.d5c387bd16" fallback="Postseason"/>}  note={`Champion determined from ${data.champion_source ?? "ESPN"}`} />
+            <Band title={<EditableText id="site.season.d5c387bd16" fallback="Postseason"/>}  note={data.champion ? `${data.champion.team_name}, champions` : "The title isn't decided yet"} />
+            {postseasonBoard ? <FullBracketBoard bracket={postseasonBoard} /> : (
             <div className="bracket">
               {data.bracket.rounds.map((round) => (
                 <section key={round.week}>
@@ -78,13 +83,14 @@ export default function Season() {
                     <div key={game.matchup_id} style={{ marginBottom: "0.2rem" }}>
                       <Scoreboard matchups={[game]} />
                       <p style={{ color: "var(--color-low)", fontSize: "0.72rem", margin: "0 0 0.6rem" }}>
-                        {gameTypeLabel(game.game_type)}
+                        {matchupLabel(game)}
                       </p>
                     </div>
                   ))}
                 </section>
               ))}
             </div>
+            )}
           </>
         ) : null}
 

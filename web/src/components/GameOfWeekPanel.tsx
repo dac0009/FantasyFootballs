@@ -7,7 +7,7 @@ export function GameOfWeekPanel({data}: {data:GameOfWeek}) {
   const preview = pick.preview;
   const pct = (value:number)=>`${Math.round(value*100)}%`;
   return <section className="panel">
-    <div className="section-kicker">Matchup to watch / Week {week}</div>
+    <div className="section-kicker">{pick.stage ? `${pick.stage} / Week ${week}` : `Matchup to watch / Week ${week}`}</div>
     <h3 style={{fontSize:'1.7rem'}}><OwnerLink ownerId={pick.away_owner_id}>{pick.away_team_name}</OwnerLink>
       <span style={{fontWeight:400}}> at </span><OwnerLink ownerId={pick.home_owner_id}>{pick.home_team_name}</OwnerLink></h3>
     {preview ? <>
@@ -19,8 +19,13 @@ export function GameOfWeekPanel({data}: {data:GameOfWeek}) {
         <tr><td style={{textAlign:'left',whiteSpace:'normal'}}>{pick.home_team_name}</td><td>{pct(preview.home_swing.if_win)}</td><td>{pct(preview.home_swing.if_loss)}</td></tr>
       </tbody></table></div>
 
+    </> : pick.stage ? <>
+      {pick.reasons.length ? <p className="prose-narrow" style={{marginBottom:'.6rem'}}>{pick.reasons[0].charAt(0).toUpperCase() + pick.reasons[0].slice(1)}.</p> : null}
+      {pick.projection ? <p className="prose-narrow" style={{fontSize:'.86rem'}}>On this season&rsquo;s scoring: {pick.away_team_name} {pick.projection.away_expected.toFixed(1)}, {pick.home_team_name} {pick.projection.home_expected.toFixed(1)}.</p> : null}
     </> : <p className="prose-narrow">Detailed matchup estimates are unavailable in this snapshot.</p>}
 
-    <p style={{fontSize:'.82rem',marginBottom:0}}><Link to="/playoff-race#pr-machine" className="link-quiet">Try your own playoff scenario</Link> · <RivalryLink a={pick.home_owner_id} b={pick.away_owner_id}>Head-to-head history</RivalryLink></p>
+    <p style={{fontSize:'.82rem',marginBottom:0}}>{pick.stage
+      ? <Link to="/playoffs" className="link-quiet">See the bracket</Link>
+      : <Link to="/playoff-race#pr-machine" className="link-quiet">Try your own playoff scenario</Link>} · <RivalryLink a={pick.home_owner_id} b={pick.away_owner_id}>Head-to-head history</RivalryLink></p>
   </section>;
 }

@@ -10,10 +10,13 @@ import { ShareButton } from "../components/ShareButton";
 import { Band, Empty, ErrorState, Figure, Loading, OwnerLink, WeekLink } from "../components/primitives";
 import { Vehicle } from "../features/playoffRace/vehicles";
 import { cleanName } from "../features/playoffRace/copy";
-import { useCurrent, useGameOfWeek } from "../lib/data";
+import { useCurrent, useGameOfWeek, useSeason } from "../lib/data";
+import { bracketHeadline, buildFullBracket, postseasonRound } from "../lib/bracket.mjs";
+import { PlayoffStage } from "../features/playoffs/PlayoffStage";
 import { points } from "../lib/format";
 import { bySeason, coverSrc, mergeIssues, storedIssues, useIssues, weekLabel } from "../lib/recaps";
 import type { CurrentPayload, Meta } from "../lib/types";
+import { useMemo } from "react";
 
 /**
  * The homepage answers, in order: where do I stand, what happens this week,
@@ -32,44 +35,25 @@ export default function Home({ meta }: { meta: Meta }) {
   const previews = picture?.previews ?? [];
   const pick = gotw.state === "ready" && gotw.data ? gotw.data : null;
   const siteUrl = typeof window !== "undefined" ? window.location.origin + import.meta.env.BASE_URL : "";
+  // Once the regular season is over, the bracket replaces the playoff race.
+  const postseason = !!data.regular_season_weeks && (data.latest_completed_week ?? 0) >= data.regular_season_weeks;
+  const roundOf = (w: number | null | undefined) => postseasonRound(w, data.regular_season_weeks, data.playoff_team_count ?? 6);
+  const lastRound = roundOf(data.latest_completed_week);
+  const nextRound = roundOf(data.upcoming_week);
+  const the = (round: string) => (round === "Round 1" ? "Round 1" : `the ${round.toLowerCase()}`);
+  const playoffHeadline = !postseason ? null
+    : nextRound ? `${lastRound ? the(lastRound) : "The regular season"} ${lastRound === "Semifinals" ? "are" : "is"} in the books — ${the(nextRound)} ${nextRound === "Semifinals" ? "are" : "is"} next`
+    : `The ${data.season} season is in the books`;
+  const headline = playoffHeadline
+    ? playoffHeadline.charAt(0).toUpperCase() + playoffHeadline.slice(1)
+    : week ? `Week ${week.week} is in the books${data.upcoming_week ? ` — week ${data.upcoming_week} next` : ""}` : "Preseason";
 
-  return (
-    <div className="shell">
-      <PosterHero
-        kicker={<><b>{week ? `Week ${week.week}` : "Preseason"}</b>The {data.season} season · {meta.league.name}</>}
-        title={<EditableText id="home.headline" fallback={week ? `Week ${week.week} is in the books${data.upcoming_week ? ` — week ${data.upcoming_week} next` : ""}` : "Preseason"} />}
-      >
-        <EditableText id="home.intro" fallback="" as="p" className="poster-deck" />
-        <div className="poster-actions">
-          <Link to="/playoff-race" className="pill pill-hot"><EditableText id="home.cta.race" fallback="Watch the Playoff Race →" /></Link>
-          <ShareButton title={`${meta.league.name} \u2014 Week ${week?.week ?? ""}`} text={shareText(data, meta)} url={siteUrl} />
-        </div>
-      </PosterHero>
-
-      <EditableText id="home.announcement" fallback="" as="div" className="home-bulletin" />
-
-      {data.regular_season_weeks && (data.latest_completed_week ?? 0) >= data.regular_season_weeks ? (
-        <Link to="/wrapped" className="wrapped-teaser">
-          <b>FFBFFL Wrapped {data.season}</b>
-          <span>Your regular season, played back. One for the league, one for every owner.</span>
-          <i aria-hidden="true" />
-        </Link>
-      ) : null}
-
-      <div className="home-columns">
-        <EditableSection id="section.home.playoffs">
-          <RaceTeaser data={data} />
-        </EditableSection>
-        <EditableSection id="section.home.recap">
-          <LatestRecap />
-        </EditableSection>
-      </div>
-
-      {data.latest_completed_week && data.standings.length ? (
+  const standingsSection = (
+    data.latest_completed_week && data.standings.length ? (
         <EditableSection id="section.home.leagueavg">
           <Band
             title={<>{data.season} <EditableText id="home.leagueavg.title" fallback="league-average standings" /></>}
-            note={<>After week {data.latest_completed_week} · <EditableText id="home.leagueavg.note" fallback="League record + record vs the weekly league average" /></>}
+            note={<>{postseason ? "Final regular season" : `After week ${data.latest_completed_week}`} · <EditableText id="home.leagueavg.note" fallback="League record + record vs the weekly league average" /></>}
           />
           <div style={{ marginTop: "0.6rem" }}>
             <LeagueAverageTable rows={data.standings} />
@@ -78,9 +62,57 @@ export default function Home({ meta }: { meta: Meta }) {
             <Link to="/season" className="link-quiet">All {data.season} standings and stats →</Link>
           </p>
         </EditableSection>
+      ) : null
+  );
+
+  const hero = (
+    <PosterHero
+      kicker={postseason
+        ? <><b>{data.upcoming_week ? `Week ${data.upcoming_week}` : "Final"}</b>The {data.season} playoffs · {meta.league.name}</>
+        : <><b>{week ? `Week ${week.week}` : "Preseason"}</b>The {data.season} season · {meta.league.name}</>}
+      title={<EditableText id="home.headline" fallback={headline} />}
+    >
+      <EditableText id="home.intro" fallback="" as="p" className="poster-deck" />
+      <div className="poster-actions">
+        {postseason
+          ? <Link to="/playoffs" className="pill pill-hot"><EditableText id="home.cta.bracket" fallback="See the bracket →" /></Link>
+          : <Link to="/playoff-race" className="pill pill-hot"><EditableText id="home.cta.race" fallback="Watch the Playoff Race →" /></Link>}
+        <ShareButton title={`${meta.league.name} \u2014 Week ${week?.week ?? ""}`} text={shareText(data, meta)} url={siteUrl} />
+      </div>
+    </PosterHero>
+  );
+
+  return (
+    <div className="shell">
+      {postseason ? (
+        <PlayoffFront data={data} meta={meta} pick={pick?.pick?.matchup_id ?? null} fallback={hero}
+          share={<ShareButton title={`${meta.league.name} \u2014 the ${data.season} playoffs`} text={shareText(data, meta)} url={siteUrl} />} />
+      ) : hero}
+
+      <EditableText id="home.announcement" fallback="" as="div" className="home-bulletin" />
+
+      {postseason ? (
+        <Link to="/wrapped" className="wrapped-teaser">
+          <b>FFBFFL Wrapped {data.season}</b>
+          <span>Your regular season, played back. One for the league, one for every owner.</span>
+          <i aria-hidden="true" />
+        </Link>
       ) : null}
 
-      {previews.length || pick ? (
+      {!postseason ? (
+        <div className="home-columns">
+          <EditableSection id="section.home.playoffs">
+            <RaceTeaser data={data} />
+          </EditableSection>
+          <EditableSection id="section.home.recap">
+            <LatestRecap />
+          </EditableSection>
+        </div>
+      ) : null}
+
+      {!postseason ? standingsSection : null}
+
+      {!postseason && (previews.length || pick) ? (
         <EditableSection id="section.home.previews">
           <Band
             title={<>Week {picture?.next_week ?? pick?.week ?? data.upcoming_week} <EditableText id="home.previews.title" fallback="preview" /></>}
@@ -103,7 +135,7 @@ export default function Home({ meta }: { meta: Meta }) {
       {week ? (
         <EditableSection id="section.home.results">
           <Band
-            title={<>Week {week.week} <EditableText id="home.results.title" fallback="results" /></>}
+            title={<>{roundOf(week.week) ?? `Week ${week.week}`} <EditableText id="home.results.title" fallback="results" /></>}
             action={
               <p className="band-note">
                 <WeekLink season={data.season} week={week.week}>
@@ -135,6 +167,15 @@ export default function Home({ meta }: { meta: Meta }) {
           has every result since {meta.seasons[0]}.
         </Empty>
       )}
+
+      {postseason ? (
+        <>
+          <EditableSection id="section.home.recap">
+            <LatestRecap />
+          </EditableSection>
+          {standingsSection}
+        </>
+      ) : null}
 
       {data.milestones.length ? (
         <EditableSection id="section.home.milestones">
@@ -178,7 +219,10 @@ export default function Home({ meta }: { meta: Meta }) {
         .home-milestones li { display: grid; grid-template-columns: 3rem 1fr; gap: .8rem; align-items: baseline; }
         .home-milestone-rank { font: 400 1.4rem/1 var(--font-poster); color: var(--red); }
         .home-milestone-detail { color: var(--ink-faint); display: block; font-size: .84rem; }
-        .race-teaser { padding: 0; overflow: hidden; }
+        .race-teaser, .playoff-teaser { padding: 0; overflow: hidden; }
+        .playoff-teaser { margin: 1.2rem 0; }
+        .playoff-teaser .race-teaser-head small { color: #c8bfa9; font-size: .8rem; font-weight: 600; }
+        .playoff-teaser-board { padding: .4rem 1rem 1rem; }
         .race-teaser-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1rem .6rem; }
         .race-teaser-head h2 { font: 400 1.6rem/1 var(--font-poster); text-transform: uppercase; color: var(--mustard); transform: skewX(-6deg); margin: 0; }
         .race-teaser ol { list-style: none; margin: 0; padding: 0 1rem .6rem; }
@@ -199,6 +243,31 @@ export default function Home({ meta }: { meta: Meta }) {
         @media (min-width: 560px) and (max-width: 899px) { .recap-teaser { grid-template-columns: 180px 1fr; align-items: start; } }
       `}</style>
     </div>
+  );
+}
+
+/** The playoffs as the front page. Loads the season file only once they're on. */
+function PlayoffFront({ data, meta, pick, fallback, share }: {
+  data: CurrentPayload; meta: Meta; pick: string | null; fallback: React.ReactNode; share: React.ReactNode;
+}) {
+  const payload = useSeason(data.season);
+  const season = payload.state === "ready" ? payload.data : null;
+  const bracket = useMemo(() => (season ? buildFullBracket(season) : null), [season]);
+  if (!season || !bracket) return <>{fallback}</>;
+  const round = bracket.currentRound;
+  return (
+    <PlayoffStage
+      bracket={bracket}
+      season={season}
+      pickMatchupId={pick}
+      kicker={<><b>{bracket.champion ? "Final" : `Week ${bracket.currentWeek}`}</b>The {data.season} playoffs{round ? ` · ${round}` : ""} · {meta.league.name}</>}
+      title={<EditableText id="home.playoffs.headline" fallback={bracketHeadline(bracket) ?? "The playoffs"} />}
+      deck={<EditableText id="home.playoffs.intro" fallback="" as="p" className="poster-deck" />}
+      actions={<>
+        <Link to="/playoffs" className="pill pill-hot"><EditableText id="home.cta.fullbracket" fallback="Every game, week by week →" /></Link>
+        {share}
+      </>}
+    />
   );
 }
 

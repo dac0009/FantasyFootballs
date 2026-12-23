@@ -32,6 +32,8 @@ function side(game, which, seedOf) {
     team_name: (game[`${which}_team_name`] || '').replace(/\s+/g, ' ').replace(/^[•·.\s-]+/, '').trim(),
     seed: game[`${which}_seed`] ?? seedOf.get(owner) ?? null,
     score: game.completed ? game[`${which}_score`] : null,
+    // Points on the board for a game ESPN hasn't finished (a mid-week refresh).
+    live: !game.completed && Number(game[`${which}_score`]) > 0 ? game[`${which}_score`] : null,
   };
 }
 
@@ -223,7 +225,8 @@ export function buildFullBracket(season) {
     if (round.name === 'Championship' && semis && !placement.some((p) => p.stage === '3rd place')) {
       const losers = semis.slots.map((s) => {
         const loser = s.status === 'final' ? [s.top, s.bottom].find((t) => t && t.owner_id !== s.winner) : null;
-        return loser ?? null;
+        // A fresh game: drop the semifinal score the loser carries.
+        return loser ? { ...loser, score: null, live: null } : null;
       });
       placement.unshift({
         week: round.week, matchup_id: null, stage: '3rd place', status: losers.every(Boolean) ? 'set' : 'tbd',
@@ -258,4 +261,68 @@ export function postseasonRound(week, regularWeeks, playoffTeams) {
   const rounds = Math.ceil(Math.log2(playoffTeams));
   const left = regularWeeks + rounds - week;
   return left < 0 ? null : roundName(left);
+}
+
+/**
+ * One team's road through the title bracket: the slot it holds in each
+ * round (index into round.slots), how each step went, and where it ends.
+ * Teams outside the title bracket get null.
+ */
+export function teamRoad(bracket, ownerId) {
+  if (!bracket || !ownerId) return null;
+  const first = bracket.rounds[0]?.slots.findIndex((s) => s.top?.owner_id === ownerId || s.bottom?.owner_id === ownerId);
+  if (first == null || first < 0) return null;
+  const steps = [];
+  let out = null;
+  bracket.rounds.forEach((round, r) => {
+    const index = first >> r;
+    const slot = round.slots[index];
+    if (out != null) return;
+    const mine = slot.top?.owner_id === ownerId ? slot.top : slot.bottom?.owner_id === ownerId ? slot.bottom : null;
+    const them = mine === slot.top ? slot.bottom : mine === slot.bottom ? slot.top : null;
+    let result;
+    if (slot.status === 'bye' && mine) result = 'bye';
+    else if (slot.status === 'final' && mine) result = slot.winner === ownerId ? 'won' : slot.winner ? 'lost' : 'tied';
+    else if (mine) result = 'next';
+    else result = 'later';
+    // Who they'd face while the other side is undecided.
+    const other = !mine || !them ? (slot.from ?? [])[first >> (r - 1) === index * 2 ? 1 : 0] ?? null : null;
+    steps.push({ round: round.name, week: round.week, index, result, me: mine, opponent: them, waitingOn: mine && them ? null : other });
+    if (result === 'lost') out = r;
+  });
+  const isChamp = bracket.champion?.owner_id === ownerId;
+  const seed = steps[0]?.me?.seed ?? null;
+  return {
+    owner_id: ownerId,
+    seed,
+    steps,
+    outRound: out == null ? null : bracket.rounds[out].name,
+    status: isChamp ? 'champion' : out != null ? 'out' : 'alive',
+    winsToTitle: out == null && !isChamp ? steps.filter((s) => s.result === 'next' || s.result === 'later').length : 0,
+  };
+}
+
+/** Headline for the playoffs, from the bracket alone. */
+export function bracketHeadline(bracket) {
+  if (!bracket) return null;
+  if (bracket.champion) return `${bracket.champion.team_name} win the ${bracket.season} title`;
+  const left = bracket.rounds.filter((r) => r.slots.some((s) => s.status !== 'final' && s.status !== 'bye')).length;
+  if (bracket.currentRound === 'Championship') {
+    const f = bracket.rounds[bracket.rounds.length - 1].slots[0];
+    if (f.top && f.bottom) {
+      const [a, b] = [f.top, f.bottom].sort((x, y) => (x.seed ?? 99) - (y.seed ?? 99));
+      return `${a.team_name} vs ${b.team_name} for the title`;
+    }
+    return 'One game for the title';
+  }
+  const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+  const teams = words[bracket.alive.length] ?? String(bracket.alive.length);
+  // Byes mean teams can be different distances from the title; say wins
+  // only when every team left needs the same number.
+  const needs = new Set(bracket.alive.map((t) => teamRoad(bracket, t.owner_id)?.winsToTitle ?? left));
+  if (needs.size === 1) {
+    const n = [...needs][0];
+    return `${teams} teams left. ${n === 1 ? 'One win' : `${words[n] ?? n} wins`} from a title.`;
+  }
+  return `${teams} teams left. ${words[left] ?? left} weeks to a title.`;
 }

@@ -12,6 +12,7 @@ Output tables (lists of plain dicts):
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Iterable
 
 from .constants import (
@@ -353,6 +354,73 @@ def extract_matchups(
     return matchups, team_weeks
 
 
+def championship_week(season_meta: dict) -> int | None:
+    """The matchup week of the title game, from the league settings.
+
+    Regular season, then one week per playoff round (6 teams = 3 rounds with
+    byes). None when the settings don't say, in which case the caller falls
+    back to the last playoff week it can see.
+    """
+    regular = season_meta.get("regular_season_weeks")
+    teams = season_meta.get("playoff_team_count")
+    if regular and teams and teams >= 2:
+        return int(regular) + math.ceil(math.log2(int(teams)))
+    return None
+
+
+def winners_stage(week: int, title_week: int | None) -> str | None:
+    """Championship, Semifinal or Round 1 for a title-bracket game in `week`."""
+    if title_week is None:
+        return None
+    rounds_left = title_week - week
+    if rounds_left == 0:
+        return "Championship"
+    if rounds_left == 1:
+        return "Semifinal"
+    if rounds_left >= 2:
+        return "Round 1"
+    return None
+
+
+def label_postseason(season_meta: dict, matchups: list[dict]) -> None:
+    """Name every postseason game, in place, as `stage`.
+
+    Title bracket: Round 1, Semifinal, Championship (or Bye). Placement games
+    between teams knocked out in the same round: 3rd place (semifinal losers)
+    and 5th place (Round 1 losers, when exactly two lost there). Games for
+    teams that missed the playoffs: Consolation. Regular-season games: None.
+    """
+    title_week = championship_week(season_meta)
+    lost_in: dict = {}
+    for m in matchups:
+        if m.get("playoff_tier") != PLAYOFF_TIER_WINNERS or m.get("is_bye") or not m.get("completed"):
+            continue
+        stage = winners_stage(m["week"], title_week)
+        if m.get("winner") == "HOME":
+            lost_in[m.get("away_team_id")] = stage
+        elif m.get("winner") == "AWAY":
+            lost_in[m.get("home_team_id")] = stage
+    round_one_losers = sum(1 for stage in lost_in.values() if stage == "Round 1")
+
+    for m in matchups:
+        m["stage"] = None
+        if m.get("game_type") == GAME_REGULAR:
+            continue
+        tier = m.get("playoff_tier")
+        if tier == PLAYOFF_TIER_WINNERS:
+            m["stage"] = "Bye" if m.get("is_bye") else winners_stage(m["week"], title_week)
+        elif tier == "WINNERS_CONSOLATION_LADDER":
+            pair = {lost_in.get(m.get("home_team_id")), lost_in.get(m.get("away_team_id"))}
+            if pair == {"Semifinal"}:
+                m["stage"] = "3rd place"
+            elif pair == {"Round 1"} and round_one_losers == 2:
+                m["stage"] = "5th place"
+            else:
+                m["stage"] = "Placement"
+        elif m.get("game_type") in (GAME_CONSOLATION, GAME_PLAYOFF):
+            m["stage"] = "Consolation"
+
+
 def determine_champion(season_meta: dict, matchups: list[dict], teams: list[dict]) -> dict:
     """Champion, runner-up and last place, with an explicit provenance field."""
     result = {
@@ -368,6 +436,11 @@ def determine_champion(season_meta: dict, matchups: list[dict], teams: list[dict
         for m in matchups
         if m["game_type"] == GAME_PLAYOFF and m["completed"] and not m["is_bye"]
     ]
+    title_week = championship_week(season_meta)
+    if title_week is not None:
+        # Mid-playoffs the latest completed game is a semifinal or a Round 1
+        # game, not the final: only the title week's game can crown anyone.
+        final_games = [m for m in final_games if m["week"] == title_week]
     if final_games:
         last_week = max(m["week"] for m in final_games)
         finals = [m for m in final_games if m["week"] == last_week]
@@ -567,6 +640,7 @@ def load_season(
     )
     teams = extract_teams(season, payload, team_to_owner)
     matchups, team_weeks = extract_matchups(season, payload, meta, teams)
+    label_postseason(meta, matchups)
     finish = determine_champion(meta, matchups, teams)
 
     result = {

@@ -62,6 +62,11 @@ export const GAME_TYPE_LABEL: Record<string, string> = {
   postseason_other: "Postseason",
 };
 
+/** A game's name: its postseason stage when the pipeline gave one, else its type. */
+export function matchupLabel(m: { stage?: string | null; game_type?: string | null }): string {
+  return m.stage || gameTypeLabel(m.game_type);
+}
+
 export function gameTypeLabel(value: string | null | undefined): string {
   if (!value) return "";
   return GAME_TYPE_LABEL[value] ?? value;

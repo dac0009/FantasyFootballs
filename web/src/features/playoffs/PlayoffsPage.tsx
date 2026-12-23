@@ -1,11 +1,11 @@
 import { Link, Navigate } from "react-router-dom";
 import { EditableText } from "../../components/Editorial";
-import { PosterHero } from "../../components/PosterHero";
 import { Band, ErrorState, Loading } from "../../components/primitives";
-import { buildFullBracket } from "../../lib/bracket.mjs";
+import { bracketHeadline, buildFullBracket } from "../../lib/bracket.mjs";
 import { useSeason } from "../../lib/data";
 import type { Meta } from "../../lib/types";
 import { FullBracketBoard } from "./Bracket";
+import { PlayoffStage } from "./PlayoffStage";
 
 /** /playoffs: every team's postseason for the current season, live through the final. */
 export default function PlayoffsPage({ meta }: { meta: Meta }) {
@@ -18,22 +18,20 @@ export default function PlayoffsPage({ meta }: { meta: Meta }) {
   if (!bracket) return <Navigate replace to="/playoff-race" />;
 
   const byes = bracket.rounds[0]?.slots.filter((s) => s.status === "bye").length ?? 0;
-  const title = bracket.champion
-    ? `${bracket.champion.team_name} win the ${bracket.season} title`
-    : `${bracket.currentRound ?? "The playoffs"}: ${bracket.alive.length} teams left`;
   const teamsTotal = bracket.teams + bracket.ladderTeams;
 
   return (
     <div className="shell">
-      <PosterHero
-        kicker={<><b>{bracket.champion ? "Final" : `Week ${bracket.currentWeek}`}</b>The {bracket.season} postseason · {meta.league.name}</>}
-        title={title}
-      >
-        <EditableText id="playoffs.intro" fallback="" as="p" className="poster-deck" />
-      </PosterHero>
+      <PlayoffStage
+        bracket={bracket}
+        season={season.data}
+        kicker={<><b>{bracket.champion ? "Final" : `Week ${bracket.currentWeek}`}</b>The {bracket.season} postseason{bracket.currentRound ? ` · ${bracket.currentRound}` : ""} · {meta.league.name}</>}
+        title={<EditableText id="playoffs.headline" fallback={bracketHeadline(bracket) ?? "The playoffs"} />}
+        deck={<EditableText id="playoffs.intro" fallback="" as="p" className="poster-deck" />}
+      />
 
       <Band
-        title={<EditableText id="playoffs.bracket.title" fallback="The whole bracket" />}
+        title={<EditableText id="playoffs.bracket.title" fallback="Every game, week by week" />}
         note={`All ${teamsTotal} teams. ${bracket.teams} play for the title${byes ? ` (the top ${byes} seeds had byes)` : ""}, Round 1 losers play for 5th, semifinal losers for 3rd, and the rest play the consolation ladder. Tap a game for the box score.`}
       />
       <FullBracketBoard bracket={bracket} />
