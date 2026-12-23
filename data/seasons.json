@@ -284,18 +284,8 @@
       14,
       15
     ],
-    "champion": {
-      "owner_id": "preston-hill",
-      "owner_name": "Preston Hill",
-      "team_name": "Yes Chef!!",
-      "record": "8-6",
-      "points_for": 1899.6
-    },
-    "runner_up": {
-      "owner_id": "dylan-williams",
-      "owner_name": "Dylan Williams",
-      "team_name": "Bring Back The  4 for 4"
-    },
+    "champion": null,
+    "runner_up": null,
     "league_name": "2026 AI Data Center Championship",
     "is_current": true
   }
