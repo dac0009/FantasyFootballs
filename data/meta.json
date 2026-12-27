@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "pipeline_version": "1.0.0",
-  "generated_at": "2026-12-23T05:03:38+00:00",
+  "generated_at": "2026-12-27T19:24:57+00:00",
   "source": "espn",
   "league": {
     "league_id": 61253603,
@@ -32,7 +32,7 @@
     "roster_rows": 26253,
     "players": 722,
     "draft_picks": 1568,
-    "transactions": 20,
+    "transactions": 80,
     "head_to_head_pairs": 185
   },
   "limitations": [

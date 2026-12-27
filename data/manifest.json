@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T05:03:38+00:00",
+  "generated_at": "2026-12-27T19:24:57+00:00",
   "files": {
     "current.json": 38100,
     "drafts/2019.json": 44419,
@@ -38,9 +38,9 @@
     "owners/thomas-strange.json": 26021,
     "owners/tyler-kuiken.json": 24738,
     "owners/wyatt-mowrer.json": 14734,
-    "players.json": 55886,
+    "players.json": 55887,
     "playoffs.json": 4569,
-    "records.json": 156692,
+    "records.json": 156694,
     "rosters/2019.json": 601979,
     "rosters/2020.json": 431295,
     "rosters/2021.json": 656111,
@@ -59,9 +59,9 @@
     "seasons/2025.json": 221067,
     "seasons/2026.json": 194579,
     "team_weeks.json": 538374,
-    "trade_values.json": 177582,
-    "transactions/2026.json": 5284,
+    "trade_values.json": 177583,
+    "transactions/2026.json": 21182,
     "wrapped/2026.json": 133642
   },
-  "total_bytes": 9209097
+  "total_bytes": 9224999
 }
