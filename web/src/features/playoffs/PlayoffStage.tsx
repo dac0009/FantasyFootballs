@@ -16,7 +16,7 @@ import "./stage.css";
  */
 
 type Game = BracketSlot | FullSlot;
-type Pick = { kind: "game"; key: string } | { kind: "team"; owner: string };
+type Pick = { kind: "week" } | { kind: "game"; key: string } | { kind: "team"; owner: string };
 
 const slotKey = (round: number, index: number) => `t-${round}-${index}`;
 const sideKey = (g: FullSlot) => `s-${g.week}-${g.matchup_id ?? `${g.stage}-${g.top?.seed ?? "x"}-${g.bottom?.seed ?? "x"}`}`;
@@ -44,16 +44,23 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
   const games = useMemo(() => {
     const map = new Map<string, Game>();
     rounds.forEach((round, r) => round.slots.forEach((slot) => map.set(slotKey(r, slot.index), slot)));
-    sideGames.forEach((g) => map.set(sideKey(g), g));
+    bracket.weeks.forEach((w) => [...w.placement, ...w.ladder].forEach((g) => map.set(sideKey(g), g)));
     return map;
-  }, [rounds, sideGames]);
+  }, [rounds, bracket.weeks]);
+
+  // This week's title games, all of them, side by side.
+  const weekGames = useMemo(() => {
+    const r = rounds.findIndex((round) => round.week === bracket.currentWeek);
+    if (r < 0) return [];
+    const list = rounds[r].slots.filter((g) => g.status !== "bye").map((g) => ({ key: slotKey(r, g.index), game: g }));
+    // The site's matchup to watch goes first.
+    return list.sort((a, b) => Number(b.game.matchup_id === pickMatchupId) - Number(a.game.matchup_id === pickMatchupId));
+  }, [rounds, bracket.currentWeek, pickMatchupId]);
 
   const firstPick = useMemo<Pick | null>(() => {
     if (bracket.champion) return { kind: "team", owner: bracket.champion.owner_id };
-    const live = [...games.entries()].filter(([k, g]) => k.startsWith("t-") && g.top && g.bottom && g.status !== "final" && g.status !== "bye");
-    const preferred = live.find(([, g]) => pickMatchupId && g.matchup_id === pickMatchupId) ?? live[0];
-    return preferred ? { kind: "game", key: preferred[0] } : null;
-  }, [games, bracket.champion, pickMatchupId]);
+    return weekGames.length ? { kind: "week" } : null;
+  }, [weekGames, bracket.champion]);
 
   // Follow the default until the visitor picks something themselves.
   const [chosen, setChosen] = useState<Pick | null>(null);
@@ -121,7 +128,19 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
       </div>
 
       <div className="ps-panel" aria-live="polite">
-        {pick?.kind === "team" ? (
+        {pick && pick.kind !== "week" && weekGames.length ? (
+          <button type="button" className="ps-back" onClick={() => setPick({ kind: "week" })}>
+            ‹ Back to both {rounds.find((r) => r.week === bracket.currentWeek)?.name.toLowerCase() ?? "games"}
+          </button>
+        ) : null}
+        {pick?.kind === "week" ? (
+          <div className={`ps-week${weekGames.length > 1 ? " is-pair" : ""}`}>
+            {weekGames.map(({ key, game }) => (
+              <FaceOff key={key} game={game} gameKey={key} bracket={bracket} season={season} owners={ownerRows} compact
+                onTeam={(owner) => setPick({ kind: "team", owner })} onOpen={() => setPick({ kind: "game", key })} />
+            ))}
+          </div>
+        ) : pick?.kind === "team" ? (
           <TeamPanel owner={pick.owner} road={road} bracket={bracket} season={season} owners={ownerRows}
             sideGame={sideGames.find((g) => g.top?.owner_id === pick.owner || g.bottom?.owner_id === pick.owner) ?? null}
             onGame={(key) => setPick({ kind: "game", key })} gameKeyOf={(g) => [...games.entries()].find(([, x]) => x === g)?.[0] ?? null} />
@@ -133,44 +152,77 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
         )}
       </div>
 
-      {sideGames.length ? (
-        <div className="ps-deck">
-          <p className="ps-deck-title">{bracket.currentWeek ? `Also playing in week ${bracket.currentWeek}` : `The rest of week ${bracket.titleWeek}`}</p>
-          <div className="ps-deck-games">
-            {sideGames.map((g) => (
-              <button type="button" key={sideKey(g)} className={`ps-chip${pick?.kind === "game" && pick.key === sideKey(g) ? " is-on" : ""}`}
-                onClick={() => setPick({ kind: "game", key: sideKey(g) })} aria-pressed={pick?.kind === "game" && pick.key === sideKey(g)}>
-                <em>{g.stage === "Consolation" ? "Consolation" : `For ${g.stage}`}</em>
-                {[g.top, g.bottom].map((t, j) => {
-                  const lost = g.status === "final" && !!g.winner && t?.owner_id !== g.winner ? "is-lost" : undefined;
-                  const score = t?.score ?? t?.live ?? null;
-                  return [
-                    <span key={`n${j}`} className={lost}>{chipTeam(t, g.from?.[j])}</span>,
-                    <i key={`s${j}`} className={lost}>{score != null ? points(score, 2) : ""}</i>,
-                  ];
-                })}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <LowerBracket bracket={bracket} pickKey={pick?.kind === "game" ? pick.key : null} litOwner={pickedOwner}
+        onGame={(key) => setPick({ kind: "game", key })}
+        onTeam={(owner) => setPick((p) => (p?.kind === "team" && p.owner === owner ? firstPick : { kind: "team", owner }))} />
     </section>
   );
 }
 
 const short = (round: string) => (round === "Semifinals" ? "Semifinal" : round === "Championship" ? "Final" : round);
 
-function chipTeam(t: BracketTeam | null, from?: string | null) {
-  if (!t) return <span className="ps-from">{from ?? "TBD"}</span>;
-  return <><b>{t.seed}</b>{t.team_name}</>;
+/**
+ * Everyone else: the games for places (teams knocked out of the title
+ * bracket) and the consolation ladder (seeds outside the playoffs), week by
+ * week, drawn in the same cards as the title bracket but quieter.
+ */
+function LowerBracket({ bracket, pickKey, litOwner, onGame, onTeam }: {
+  bracket: FullBracket; pickKey: string | null; litOwner: string | null;
+  onGame: (key: string) => void; onTeam: (owner: string) => void;
+}) {
+  const hasPlaces = bracket.weeks.some((w) => w.placement.length);
+  const hasLadder = bracket.weeks.some((w) => w.ladder.length || w.ladderPending);
+  if (!hasPlaces && !hasLadder) return null;
+  const lo = bracket.teams + 1;
+  const hi = bracket.teams + bracket.ladderTeams;
+  const lanes = [
+    hasPlaces ? { key: "placement" as const, name: "Playing for places", note: "Knocked out of the title bracket" } : null,
+    hasLadder ? { key: "ladder" as const, name: "Consolation ladder", note: bracket.ladderTeams ? `Seeds ${lo}–${hi}` : "Teams that missed the playoffs" } : null,
+  ].filter((x): x is NonNullable<typeof x> => !!x);
+  return (
+    <div className="ps-lower">
+      <p className="ps-lower-title">The rest of the bracket</p>
+      <div className="ps-lower-grid" style={{ ["--weeks" as string]: bracket.weeks.length }}>
+        <span className="ps-lower-corner" aria-hidden="true" />
+        {bracket.weeks.map((w) => (
+          <p key={w.week} className={`ps-lower-week${w.week === bracket.currentWeek ? " is-now" : ""}`}>Week {w.week}<small>{w.name}</small></p>
+        ))}
+        {lanes.map((lane) => (
+          <div key={lane.key} className="ps-lower-row" style={{ display: "contents" }}>
+            <p className={`ps-lower-lane is-${lane.key}`}><b>{lane.name}</b><small>{lane.note}</small></p>
+            {bracket.weeks.map((w) => {
+              const list = lane.key === "placement" ? w.placement : w.ladder;
+              const pending = lane.key === "ladder" ? w.ladderPending : 0;
+              return (
+                <div key={w.week} className={`ps-lower-cell${w.week === bracket.currentWeek ? " is-now" : ""}`} data-week={`Week ${w.week}`}>
+                  {list.map((g) => (
+                    <Match key={sideKey(g)} slot={g as unknown as BracketSlot} mirror={false} keyId={sideKey(g)}
+                      round={lane.key === "placement" ? `For ${g.stage}` : "Consolation"}
+                      tag={lane.key === "placement" ? `For ${g.stage}` : null}
+                      current={w.week === bracket.currentWeek} selected={pickKey === sideKey(g)}
+                      spotlight={null} litOwner={litOwner} eliminated={{}} small
+                      onGame={() => onGame(sideKey(g))} onTeam={onTeam} />
+                  ))}
+                  {Array.from({ length: pending }, (_, i) => (
+                    <p key={`p${i}`} className="ps-lower-pending">Set once week {w.week - 1} is final</p>
+                  ))}
+                  {!list.length && !pending ? <p className="ps-lower-empty">—</p> : null}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ games */
 
-function Match({ slot, mirror, round, keyId, current, selected, spotlight, onGame, onTeam, eliminated, isFinal }: {
+function Match({ slot, mirror, round, keyId, current, selected, spotlight, onGame, onTeam, eliminated, isFinal, small, tag, litOwner }: {
   slot: BracketSlot; mirror: boolean; round: string; keyId: string; current: boolean; selected: boolean;
   spotlight: TeamRoad | null; onGame: () => void; onTeam: (owner: string) => void;
-  eliminated: Record<string, string>; isFinal?: boolean;
+  eliminated: Record<string, string>; isFinal?: boolean; small?: boolean; tag?: string | null; litOwner?: string | null;
 }) {
   const live = slot.status === "scheduled" && (slot.top?.live != null || slot.bottom?.live != null);
   const label = slot.status === "bye" ? "Bye"
@@ -178,33 +230,36 @@ function Match({ slot, mirror, round, keyId, current, selected, spotlight, onGam
     : live ? "Live"
     : current ? "This week"
     : `Week ${slot.week}`;
+  const shown = tag ? (slot.status === "final" || live ? `${tag} · ${label}` : tag) : label;
   const onRoad = spotlight?.steps.some((s) => s.week === slot.week && s.index === slot.index);
   const playable = slot.status !== "bye" && !!(slot.top || slot.bottom);
   return (
-    <div className={`ps-match is-${slot.status}${current ? " is-current" : ""}${selected ? " is-selected" : ""}${onRoad ? " is-road" : ""}${isFinal ? " is-final" : ""}`} data-key={keyId}>
+    <div className={`ps-match is-${slot.status}${small ? " is-small" : ""}${current ? " is-current" : ""}${selected ? " is-selected" : ""}${onRoad ? " is-road" : ""}${isFinal ? " is-final" : ""}`} data-key={keyId}>
       {playable ? (
         <button type="button" className="ps-match-label" onClick={onGame} aria-pressed={selected}
           aria-label={`${round} face-off${slot.top && slot.bottom ? `: ${slot.top.team_name} vs ${slot.bottom.team_name}` : ""}`}>
-          <span className={live ? "ps-live" : undefined}><span className="ps-match-round">{short(round)} · </span>{label}</span>
+          <span className={live ? "ps-live" : undefined}>{!small ? <span className="ps-match-round">{short(round)} · </span> : null}{shown}</span>
           <i aria-hidden="true">Face-off ›</i>
         </button>
       ) : (
-        <p className="ps-match-label"><span><span className="ps-match-round">{short(round)} · </span>{label}</span></p>
+        <p className="ps-match-label"><span>{!small ? <span className="ps-match-round">{short(round)} · </span> : null}{shown}</span></p>
       )}
       {[slot.top, slot.bottom].map((t, i) => {
         if (slot.status === "bye" && i === 1) return null;
         if (!t) return <p className="ps-team is-empty" key={i}>{slot.from?.[i] ?? "To be decided"}</p>;
         const won = slot.winner === t.owner_id && slot.status === "final";
         const lost = slot.status === "final" && slot.winner && slot.winner !== t.owner_id;
-        const lit = spotlight?.owner_id === t.owner_id;
+        const lit = spotlight?.owner_id === t.owner_id || litOwner === t.owner_id;
         const score = t.score ?? t.live ?? null;
         return (
           <button type="button" key={t.owner_id} onClick={() => onTeam(t.owner_id)} aria-pressed={lit}
             className={`ps-team${won ? " is-won" : ""}${lost ? " is-lost" : ""}${lit ? " is-lit" : ""}`}>
             <b className="ps-seed">{t.seed}</b>
-            <svg className="ps-car" viewBox="-66 -70 132 76" aria-hidden="true">
-              <g transform={mirror ? "scale(-1 1)" : undefined}><Vehicle ownerId={t.owner_id} wrecked={!!eliminated[t.owner_id] && !lit} /></g>
-            </svg>
+            {!small ? (
+              <svg className="ps-car" viewBox="-66 -70 132 76" aria-hidden="true">
+                <g transform={mirror ? "scale(-1 1)" : undefined}><Vehicle ownerId={t.owner_id} wrecked={!!eliminated[t.owner_id] && !lit} /></g>
+              </svg>
+            ) : null}
             <span className="ps-name">{t.team_name}</span>
             {score != null ? <span className="ps-score">{points(score, 2)}</span> : null}
           </button>
@@ -300,8 +355,9 @@ function ownerOf(rows: OwnerIndexRow[], id: string) {
   return rows.find((o) => o.owner_id === id) ?? null;
 }
 
-function FaceOff({ game, gameKey, bracket, season, owners, onTeam }: {
+function FaceOff({ game, gameKey, bracket, season, owners, onTeam, compact, onOpen }: {
   game: Game; gameKey: string; bracket: FullBracket; season: SeasonPayload; owners: OwnerIndexRow[]; onTeam: (owner: string) => void;
+  compact?: boolean; onOpen?: () => void;
 }) {
   const teams = [game.top, game.bottom];
   const both = !!(game.top && game.bottom);
@@ -319,11 +375,12 @@ function FaceOff({ game, gameKey, bracket, season, owners, onTeam }: {
   const loser = game.status === "final" ? teams.find((t) => t && t.owner_id !== game.winner) : null;
 
   return (
-    <div className="ps-face">
-      <p className="ps-panel-kicker">{stage} · week {game.week}{game.status === "final" ? " · final" : ""}</p>
+    <div className={`ps-face${compact ? " is-compact" : ""}`}>
+      <p className="ps-panel-kicker">{stage} · week {game.week}{game.status === "final" ? " · final" : ""}
+        {compact && onOpen ? <button type="button" className="ps-link ps-open" onClick={onOpen}>Full face-off ›</button> : null}</p>
       <div className="ps-face-grid">
         {teams.map((t, i) => t ? (
-          <Side key={t.owner_id} team={t} form={formOf(season, t.owner_id)} owner={ownerOf(owners, t.owner_id)} mirror={i === 1}
+          <Side key={t.owner_id} team={t} form={formOf(season, t.owner_id)} owner={ownerOf(owners, t.owner_id)} mirror={i === 1} compact={compact}
             won={game.winner === t.owner_id && game.status === "final"} onTeam={onTeam} />
         ) : (
           <div className="ps-side is-empty" key={i}><p>{game.from?.[i] ?? "To be decided"}</p></div>
@@ -345,8 +402,8 @@ function FaceOff({ game, gameKey, bracket, season, owners, onTeam }: {
   );
 }
 
-function Side({ team, form, owner, mirror, won, onTeam }: {
-  team: BracketTeam; form: Form; owner: OwnerIndexRow | null; mirror: boolean; won: boolean; onTeam: (o: string) => void;
+function Side({ team, form, owner, mirror, won, onTeam, compact }: {
+  team: BracketTeam; form: Form; owner: OwnerIndexRow | null; mirror: boolean; won: boolean; onTeam: (o: string) => void; compact?: boolean;
 }) {
   const max = Math.max(160, ...form.last.map((w) => w.score));
   const floor = 60;
@@ -357,14 +414,14 @@ function Side({ team, form, owner, mirror, won, onTeam }: {
       </svg>
       <span className="ps-side-name"><b>{team.seed}</b>{team.team_name}</span>
       <span className="ps-side-owner">{owner?.name ?? ""}{form.record ? ` · ${form.record}` : ""}{owner?.championships ? ` · ${owner.championships}× champ` : ""}</span>
-      <span className="ps-form-label">Last {form.last.length} games</span>
-      <span className="ps-form" role="img" aria-label={`Last ${form.last.length} weeks: ${form.last.map((w) => points(w.score, 1)).join(", ")}`}>
+      {compact ? null : <span className="ps-form-label">Last {form.last.length} games</span>}
+      {compact ? null : <span className="ps-form" role="img" aria-label={`Last ${form.last.length} weeks: ${form.last.map((w) => points(w.score, 1)).join(", ")}`}>
         {form.last.map((w) => (
           <span key={w.week} className={`is-${(w.result || "").toLowerCase()}`} style={{ ["--h" as string]: `${Math.round(Math.max(6, ((w.score - floor) / (max - floor)) * 70))}%` }}>
             <i>{Math.round(w.score)}</i><small>Wk {w.week}</small>
           </span>
         ))}
-      </span>
+      </span>}
     </button>
   );
 }

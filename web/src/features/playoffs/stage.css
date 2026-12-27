@@ -230,3 +230,58 @@ button.ps-match-label:hover i, button.ps-match-label:focus-visible i, .ps-match.
   .ps-cup svg, .ps-live::before { animation: none; }
   .ps-match, .ps-wire { transition: none; }
 }
+
+/* ---- this week's title games, side by side ---- */
+.ps-week { display: grid; gap: 1.4rem 2.4rem; }
+.ps-week.is-pair { grid-template-columns: 1fr 1fr; }
+.ps-week.is-pair > .ps-face + .ps-face { border-left: 1px solid var(--ps-line); padding-left: 2.4rem; }
+.ps-panel-kicker { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.ps-open { font-size: .78rem; white-space: nowrap; }
+.ps-back { display: inline-block; margin: 0 0 .7rem; font-size: .8rem; font-weight: 700; color: var(--ps-soft); }
+.ps-back:hover { color: var(--mustard); }
+.ps-face.is-compact .ps-face-grid { grid-template-columns: 1fr 1fr; grid-template-areas: "a b" "tape tape"; gap: .6rem 1rem; }
+.ps-face.is-compact .ps-tape { margin-top: .3rem; }
+.ps-face.is-compact .ps-tape dd { font-size: 1.1rem; }
+.ps-face.is-compact .ps-vs { top: 1.2rem; font-size: 1.3rem; }
+.ps-face.is-compact .ps-side-car { width: 70px; height: 40px; }
+.ps-face.is-compact .ps-side-name { font-size: 1.1rem; }
+.ps-face.is-compact .ps-facts { font-size: .84rem; }
+
+/* ---- the rest of the bracket ---- */
+.ps-lower { padding: 1.1rem 1.4rem 1.4rem; background: #ffffff08; border-top: 1px solid var(--ps-line); }
+.ps-lower-title { margin: 0 0 .8rem; font: 400 1.15rem/1 var(--font-poster); text-transform: uppercase; color: var(--mustard); }
+.ps-lower-grid { display: grid; grid-template-columns: 9.5rem repeat(var(--weeks), minmax(0, 1fr)); gap: .5rem .9rem; align-items: start; }
+.ps-lower-week { margin: 0; font-size: .78rem; font-weight: 800; color: var(--paper-light); }
+.ps-lower-week small { margin-left: .4rem; font-weight: 600; color: var(--ps-soft); }
+.ps-lower-week.is-now { color: var(--mustard); }
+.ps-lower-lane { margin: 0; padding: .4rem 0 0 .6rem; border-left: 3px solid var(--ps-soft); }
+.ps-lower-lane.is-placement { border-color: var(--mustard); }
+.ps-lower-lane b { display: block; font-size: .82rem; }
+.ps-lower-lane small { display: block; margin-top: .15rem; font-size: .7rem; color: var(--ps-soft); }
+.ps-lower-cell { display: grid; gap: .45rem; padding: .35rem; min-width: 0; }
+.ps-lower-cell.is-now { background: #f0b4230f; outline: 1px dashed #f0b42340; }
+.ps-lower-pending, .ps-lower-empty { margin: 0; padding: .5rem; font-size: .74rem; font-style: italic; color: var(--ps-soft); border: 1px dashed var(--ps-line); }
+.ps-lower-empty { border: 0; font-style: normal; opacity: .5; }
+.ps-match.is-small { border-width: 2px; box-shadow: 2px 2px 0 #000; background: #e9e1cf; }
+.ps-match.is-small.is-current { box-shadow: 3px 3px 0 var(--mustard); }
+.ps-match.is-small.is-selected { box-shadow: 3px 3px 0 #ff5a4e; }
+.ps-match.is-small .ps-team { grid-template-columns: 1.2rem minmax(0, 1fr) auto; font-size: .76rem; padding: .22rem .4rem; }
+.ps-match.is-small .ps-seed { width: 1.2rem; height: 1.2rem; font-size: .72rem; }
+.ps-match.is-small .ps-match-label { font-size: .58rem; padding: .16rem .4rem; }
+
+@media (max-width: 899px) {
+  .ps-week.is-pair { grid-template-columns: 1fr; }
+  .ps-week.is-pair > .ps-face + .ps-face { border-left: 0; padding-left: 0; border-top: 1px solid var(--ps-line); padding-top: 1.1rem; }
+  .ps-lower { padding: 1rem; }
+  .ps-lower-grid { grid-template-columns: 1fr; gap: .35rem; }
+  .ps-lower-corner, .ps-lower-week { display: none; }
+  .ps-lower-lane { margin-top: .8rem; }
+  .ps-lower-cell { grid-template-columns: 1fr 1fr; }
+  .ps-lower-cell::before { content: attr(data-week); grid-column: 1 / -1; font-size: .72rem; font-weight: 800; color: var(--ps-soft); }
+  .ps-lower-cell.is-now::before { color: var(--mustard); }
+  .ps-lower-cell:has(.ps-lower-empty) { display: none; }
+}
+.ps-lower-grid { text-align: left; }
+.ps-match.is-small.is-tbd { background: #2a2a2a; border-color: #3a3a3a; box-shadow: none; }
+.ps-team .ps-name { text-align: left; }
+@media (max-width: 899px) { .ps-lower-cell { grid-template-columns: 1fr; } }
