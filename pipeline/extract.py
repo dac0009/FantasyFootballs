@@ -38,7 +38,10 @@ from .owners import OwnerRegistry, team_display_name
 
 log = logging.getLogger(__name__)
 
-SEASON_VIEWS = ["mTeam", "mMatchupScore", "mSettings", "mStatus"]
+# mScoreboard adds ``totalPointsLive`` for the week being played, so a
+# mid-week refresh shows live scores (ESPN keeps ``totalPoints`` at 0 until
+# the week is final).
+SEASON_VIEWS = ["mTeam", "mMatchupScore", "mScoreboard", "mSettings", "mStatus"]
 
 
 def _num(value, default=None):
@@ -201,6 +204,13 @@ def _side_score(side: dict, week: int, meta: dict) -> float | None:
     return _num(cumulative)
 
 
+def _live_score(side: dict, fallback: float | None) -> float | None:
+    live = _num(side.get("totalPointsLive"))
+    if live is not None and live > (fallback or 0):
+        return round(live, 2)
+    return fallback
+
+
 def extract_matchups(
     season: int,
     payload: dict,
@@ -267,6 +277,11 @@ def extract_matchups(
         winner = (game.get("winner") or "UNDECIDED").upper()
         home_score = _side_score(home, week, meta)
         away_score = _side_score(away, week, meta)
+        if winner not in {"HOME", "AWAY", "TIE"}:
+            # Not final yet: show the live total if ESPN has one. These rows stay
+            # completed=False, so no stat ever counts them.
+            home_score = _live_score(home, home_score)
+            away_score = _live_score(away, away_score)
         completed = winner in {"HOME", "AWAY", "TIE"} and home_score is not None and away_score is not None
 
         # ESPN very occasionally repeats a schedule entry across views.

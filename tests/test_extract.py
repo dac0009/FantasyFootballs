@@ -128,6 +128,22 @@ class TestMatchupExtraction:
         assert matchups[0]["margin"] is None
         assert team_weeks == []
 
+    def test_game_in_progress_shows_live_points_but_counts_for_nothing(self):
+        game = espn_game(2, 1, 2, 0, 0, "UNDECIDED")
+        game["home"]["totalPointsLive"] = 61.24
+        game["away"]["totalPointsLive"] = 44.5
+        matchups, team_weeks = self._run([game])
+        assert (matchups[0]["home_score"], matchups[0]["away_score"]) == (61.24, 44.5)
+        assert matchups[0]["completed"] is False
+        assert matchups[0]["margin"] is None
+        assert team_weeks == []
+
+    def test_final_score_wins_over_live_points(self):
+        game = espn_game(1, 1, 2, 120.5, 100.25, "HOME")
+        game["home"]["totalPointsLive"] = 999
+        matchups, _ = self._run([game])
+        assert matchups[0]["home_score"] == 120.5
+
     def test_tie_is_recorded_as_a_tie_for_both_sides(self):
         matchups, team_weeks = self._run([espn_game(1, 1, 2, 110.0, 110.0, "TIE")])
         assert matchups[0]["margin"] == 0.0
