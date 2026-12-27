@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T19:24:57+00:00",
+  "generated_at": "2026-12-27T20:06:31+00:00",
   "files": {
-    "current.json": 38100,
+    "current.json": 38117,
     "drafts/2019.json": 44419,
     "drafts/2020.json": 32164,
     "drafts/2021.json": 45028,
@@ -12,7 +12,7 @@
     "drafts/2026.json": 38749,
     "game_of_week.json": 2716,
     "head_to_head.json": 623873,
-    "matchups.json": 353643,
+    "matchups.json": 353660,
     "meta.json": 1427,
     "owners.json": 22564,
     "owners/abhik-patel.json": 43641,
@@ -57,11 +57,11 @@
     "seasons/2023.json": 218876,
     "seasons/2024.json": 219281,
     "seasons/2025.json": 221067,
-    "seasons/2026.json": 194579,
+    "seasons/2026.json": 194613,
     "team_weeks.json": 538374,
     "trade_values.json": 177583,
     "transactions/2026.json": 21182,
     "wrapped/2026.json": 133642
   },
-  "total_bytes": 9224999
+  "total_bytes": 9225067
 }
