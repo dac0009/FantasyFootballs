@@ -77,7 +77,7 @@ export function TitleFight({ game, bracket, season, kicker, actions, tape }: {
             <Link key={t.owner_id} to={`/owners/${t.owner_id}`} className={`tf-corner is-${i ? "right" : "left"}${lost ? " is-lost" : ""}`}
               style={{ "--tf-bg": color, "--tf-fg": inkOn(color) } as CSSProperties}>
               <svg className="tf-car" viewBox="-66 -70 132 76" aria-hidden="true">
-                <g transform={i ? "scale(-1 1)" : undefined}><Vehicle ownerId={t.owner_id} wrecked={lost} /></g>
+                <g transform={i ? "scale(-1 1)" : undefined}><Vehicle ownerId={t.owner_id} wrecked={lost} ornament={i ? -1 : 1} /></g>
               </svg>
               <span className="tf-name">{names[i]}</span>
               <span className="tf-team">{t.team_name}</span>

@@ -40,7 +40,7 @@ export const VEHICLES: Record<string, VehicleSpec> = {
     number: 88,
     body: "#f0b423",
     accent: "#8b1a1a",
-    blurb: "A fire-breathing wedge painted like an Indian highway truck: lotus, peacock, marigolds and duct tape, with a lime-and-chilli charm that is clearly working overtime.",
+    blurb: "A fire-breathing wedge in peacock teal and marigold, with an oversized engine, a crumpled nose and Ganesh up top to clear the road.",
   },
   "tyler-kuiken": {
     ownerId: "tyler-kuiken",
@@ -131,6 +131,13 @@ export const VEHICLES: Record<string, VehicleSpec> = {
     blurb: "A jalopy built entirely from bricks, with a basketball hoop on the roof, a ball that is never shot and an engine that refuses to fire.",
   },
 };
+
+/**
+ * `ornament` adds a car's roof ornament, where it has one. Set it only where
+ * the car is drawn large, upright and unhurt: 1 normally, -1 when the parent
+ * flips the car to face left, so the ornament itself is never mirrored.
+ */
+interface ArtProps { ornament?: 1 | -1 }
 
 const FALLBACK_PALETTE: [string, string][] = [
   ["#3b766e", "#e8b931"],
@@ -227,101 +234,121 @@ function Marks({ d }: { d: string }) {
 /* The twelve                                                                 */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Painted like an Indian highway truck: bright panels, lotus and peacock,
- * marigold garlands, tassels, and a lime-and-chilli charm for luck. No
- * lettering, because the playoff pages flip half the cars to face left.
- */
-const TRUCK = { teal: "#128a86", pink: "#e0457b", green: "#3f9a4a", blue: "#2456a6", orange: "#ee7b1d", marigold: "#ffc93c" };
+const PAINT = { teal: "#128a86", pink: "#e0457b", green: "#2f8f46", orange: "#ee7b1d", marigold: "#ffc93c" };
 
 /** A string of marigolds along the given points, orange and yellow by turns. */
-function Garland({ at, r = 2.1 }: { at: [number, number][]; r?: number }) {
+function Garland({ at, r = 2 }: { at: [number, number][]; r?: number }) {
+  return (
+    <g stroke={K} strokeWidth={r * 0.3}>
+      {at.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? PAINT.marigold : PAINT.orange} />)}
+    </g>
+  );
+}
+
+function Flower({ x, y, r }: { x: number; y: number; r: number }) {
   return (
     <g stroke={K} strokeWidth={0.7}>
-      {at.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? TRUCK.marigold : TRUCK.orange} />)}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <circle key={i} cx={x + r * 0.62 * Math.cos((i * Math.PI) / 3)} cy={y + r * 0.62 * Math.sin((i * Math.PI) / 3)} r={r * 0.42} fill={PAINT.pink} />
+      ))}
+      <circle cx={x} cy={y} r={r * 0.36} fill={PAINT.marigold} />
     </g>
   );
 }
 
-function Lotus({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+/**
+ * Ganesh, the remover of obstacles, seated in a small marigold-trimmed shrine,
+ * the way he rides on dashboards across India. Drawn in its own large
+ * coordinates (base at 0,0, about 134 tall) and scaled down.
+ */
+function GaneshShrine() {
+  const skin = "#f2a07b";
+  const gold = "#f2b92c";
+  const line = { stroke: K, strokeWidth: 3, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+  const limb = (d: string) => (
+    <>
+      <path d={d} fill="none" stroke={K} strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={skin} strokeWidth={8.5} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
   return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`} stroke={K} strokeWidth={0.9} strokeLinejoin="round">
-      <path d="M0 0 Q-10 0 -10 -6 Q-4 -6 0 0 Q4 -6 10 -6 Q10 0 0 0 Z" fill={TRUCK.pink} />
-      <path d="M0 0 Q-8 -4 -6 -10 Q-1 -7 0 0 Q1 -7 6 -10 Q8 -4 0 0 Z" fill="#f58cb0" />
-      <path d="M0 0 Q-4 -6 0 -12 Q4 -6 0 0 Z" fill={PAPER} />
+    <g className="pr-shrine">
+      {/* the arch and its plinth */}
+      <path d="M-52 -6 L-52 -80 Q-52 -108 -24 -114 Q-8 -118 0 -132 Q8 -118 24 -114 Q52 -108 52 -80 L52 -6 Z" fill={gold} {...line} strokeWidth={5} />
+      <path d="M-42 -8 L-42 -78 Q-42 -99 -20 -104 Q-6 -107 0 -115 Q6 -107 20 -104 Q42 -99 42 -78 L42 -8 Z" fill="#1d5f8f" {...line} />
+      <rect x={-60} y={-9} width={120} height={11} rx={3} fill={PAINT.pink} {...line} strokeWidth={4} />
+      {/* halo */}
+      <circle cx={0} cy={-72} r={28} fill={PAINT.marigold} opacity={0.9} />
+      {/* upper arms, holding lotus buds */}
+      {limb("M-14 -50 L-30 -48 L-32 -62")}
+      {limb("M14 -50 L30 -48 L32 -62")}
+      {[-32, 32].map((x) => <path key={x} d={`M${x} -62 Q${x - 8} -70 ${x} -79 Q${x + 8} -70 ${x} -62 Z`} fill="#f58cb0" {...line} strokeWidth={2.4} />)}
+      {/* seated on a lotus */}
+      <path d="M-36 -9 Q-42 -19 -30 -19 Q-24 -24 -15 -19 Q-8 -25 0 -19 Q8 -25 15 -19 Q24 -24 30 -19 Q42 -19 36 -9 Z" fill="#f58cb0" {...line} />
+      {/* body, dhoti and crossed legs */}
+      <ellipse cx={0} cy={-42} rx={20} ry={19} fill={skin} {...line} />
+      <path d="M-34 -22 Q-36 -33 -20 -33 Q0 -27 20 -33 Q36 -33 34 -22 Q18 -14 0 -20 Q-18 -14 -34 -22 Z" fill={PAINT.orange} {...line} />
+      {/* lower hands: one raised in blessing, one resting */}
+      {limb("M-17 -46 L-23 -36 L-19 -40")}
+      {limb("M17 -46 L23 -34")}
+      <path d="M-15 -53 Q0 -40 15 -53" fill="none" stroke={gold} strokeWidth={4} />
+      {/* head: ears, crown, face */}
+      <path d="M-10 -84 Q-31 -92 -31 -73 Q-29 -59 -11 -63 Z M10 -84 Q31 -92 31 -73 Q29 -59 11 -63 Z" fill={skin} {...line} />
+      <path d="M-13 -83 L-11 -94 Q-5 -98 0 -108 Q5 -98 11 -94 L13 -83 Z" fill={gold} {...line} />
+      <circle cx={0} cy={-91} r={3} fill={PAINT.pink} />
+      <path d="M-14 -76 Q-14 -86 0 -86 Q14 -86 14 -76 Q14 -64 7 -60 L-7 -60 Q-14 -64 -14 -76 Z" fill={skin} {...line} />
+      {/* trunk, curling to his left */}
+      <path d="M0 -69 L0 -53 Q1 -44 9 -46 Q14 -48 11 -52" fill="none" stroke={K} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M0 -71 L0 -53 Q1 -44 9 -46 Q14 -48 11 -52" fill="none" stroke={skin} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M7 -63 L13 -58" stroke={K} strokeWidth={6.5} strokeLinecap="round" />
+      <path d="M7 -63 L13 -58" stroke={PAPER} strokeWidth={3.5} strokeLinecap="round" />
+      {/* calm eyes and tilak */}
+      <path d="M-10 -74 Q-7 -71 -4 -74 M4 -74 Q7 -71 10 -74" fill="none" stroke={K} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M0 -83 L0 -77" stroke="#c0282d" strokeWidth={3.2} strokeLinecap="round" />
+      {/* marigolds around the arch */}
+      <Garland r={5.4} at={[[-52, -24], [-52, -38], [-52, -52], [-52, -66], [-51, -80], [-47, -94], [-37, -105], [-24, -112], [-11, -119], [0, -130], [11, -119], [24, -112], [37, -105], [47, -94], [51, -80], [52, -66], [52, -52], [52, -38], [52, -24]]} />
     </g>
   );
 }
 
-function Tassel({ x, y, fill, length = 9 }: { x: number; y: number; fill: string; length?: number }) {
-  return (
-    <g>
-      <path d={`M${x} ${y} L${x} ${y + 3}`} stroke={K} strokeWidth={1.2} />
-      <path d={`M${x} ${y + 3} L${x + 2.6} ${y + length} L${x - 2.6} ${y + length} Z`} fill={fill} stroke={K} strokeWidth={0.9} strokeLinejoin="round" />
-      <circle cx={x} cy={y + 3} r={1.7} fill={TRUCK.marigold} stroke={K} strokeWidth={0.8} />
-    </g>
-  );
-}
-
-function CrashTestRocket() {
+/** Peacock-teal and marigold paint. `ornament` swaps the smoking pipes for the shrine. */
+function CrashTestRocket({ ornament }: ArtProps) {
   const s = VEHICLES["abhik-patel"];
   return (
     <>
       <Exhaust x={-57} y={-18} />
       <g className="pr-body">
-        {/* rear wing, shaped like a truck's painted crown board */}
-        <path d="M-51 -26 L-52 -40 M-44 -28 L-45 -40" fill="none" {...ink} />
-        <path d="M-61 -38 L-61 -46 Q-58 -53 -55 -48 Q-51 -58 -47 -48 Q-44 -53 -41 -46 L-41 -38 Z" fill={TRUCK.teal} {...thin} />
-        <path d="M-60.2 -41 L-41.8 -41" stroke={TRUCK.marigold} strokeWidth={2.6} />
-        <circle cx={-51} cy={-47.5} r={2.3} fill={TRUCK.pink} stroke={K} strokeWidth={0.8} />
-        <Tassel x={-58} y={-38} fill={TRUCK.green} />
+        {/* rear wing */}
+        <path d="M-50 -26 L-52 -42 M-42 -28 L-44 -42" fill="none" {...ink} />
+        <path d="M-60 -46 L-36 -44 L-38 -39 L-60 -41 Z" fill={PAINT.teal} {...ink} />
         {/* tailpipe */}
-        <rect x={-58} y={-21} width={8} height={5} rx={1.5} fill="#7d7d7d" {...thin} />
-        {/* wedge body: marigold on top, teal skirt with a scalloped edge */}
-        <path d="M-54 -10 L-54 -24 Q-52 -30 -44 -31 L-8 -31 L14 -25 L48 -20 Q55 -18 54 -11 L50 -7 L-50 -7 Z" fill={s.body} {...ink} />
-        <path d="M-53 -8 L-53 -15 Q-49 -19 -45 -15 Q-41 -19 -37 -15 Q-33 -19 -29 -15 Q-25 -19 -21 -15 Q-17 -19 -13 -15 Q-9 -19 -5 -15 Q-1 -19 3 -15 Q7 -19 11 -15 Q15 -19 19 -15 Q23 -19 27 -15 Q31 -19 35 -15 Q39 -19 43 -15 L49 -8 Z" fill={TRUCK.teal} {...thin} />
-        <path d="M-50 -9.5 L49 -9.5" stroke={TRUCK.pink} strokeWidth={3} />
-        <path d="M-50 -9.5 L49 -9.5" stroke={TRUCK.marigold} strokeWidth={1.6} strokeDasharray="0.1 4" strokeLinecap="round" />
+        <rect x={-58} y={-22} width={8} height={5} rx={1.5} fill="#8a8a8a" {...thin} />
+        {/* wedge body with a sweeping two-tone line */}
+        <path d="M-54 -10 L-54 -24 Q-52 -30 -44 -31 L-8 -31 L14 -24 L48 -19 Q55 -17 54 -11 L50 -8 L-50 -8 Z" fill={s.body} {...ink} />
+        <path d="M-53 -9 L-53 -17 Q-20 -24 4 -16 Q26 -9 50 -14 L49 -9 Z" fill={PAINT.teal} {...thin} />
+        <path d="M-53 -17 Q-20 -24 4 -16 Q26 -9 51 -14" fill="none" stroke={PAPER} strokeWidth={1.6} strokeDasharray="0.1 3.6" strokeLinecap="round" />
+        <Flower x={7} y={-14.5} r={5.2} />
         {/* crumpled nose */}
-        <path d="M46 -19.5 L52 -16 L47 -13.5 L54 -11 L49 -8 L44 -10 Z" fill="#9b9b9b" {...thin} />
-        {/* duct tape X */}
-        <path d="M25 -23.5 L33 -14 M34 -22.5 L25 -14.5" stroke="#b9b9b9" strokeWidth={4} strokeLinecap="butt" />
-        <path d="M25 -23.5 L33 -14 M34 -22.5 L25 -14.5" stroke={K} strokeWidth={0.8} />
-        {/* the oversized engine, under a painted cowl with a peacock */}
-        <path d="M-36 -52 L-36 -56 M-28 -52 L-28 -57 M-20 -52 L-20 -57 M-12 -52 L-12 -56" fill="none" {...ink} />
-        <path d="M-40 -31 L-40 -44 Q-40 -53 -30 -53 L-14 -53 Q-5 -53 -5 -44 L-5 -31 Z" fill={TRUCK.marigold} {...ink} />
-        <path d="M-37 -32 L-37 -43 Q-37 -50 -29 -50 L-15 -50 Q-8 -50 -8 -43 L-8 -32 Z" fill={TRUCK.pink} {...thin} />
-        <g stroke={K} strokeWidth={0.8} strokeLinejoin="round">
-          {[-68, -34, 0, 34, 68].map((turn) => (
-            <g key={turn} transform={`rotate(${turn} -22.5 -34)`}>
-              <path d="M-22.5 -34 Q-26.5 -44 -22.5 -48.5 Q-18.5 -44 -22.5 -34 Z" fill={TRUCK.green} />
-              <circle cx={-22.5} cy={-44.4} r={1.5} fill={TRUCK.marigold} />
-              <circle cx={-22.5} cy={-44.4} r={0.6} fill={TRUCK.blue} />
-            </g>
-          ))}
-          <path d="M-28 -32 Q-28 -38 -23.5 -38 Q-22.5 -42 -20 -42 Q-17.6 -41.6 -17.8 -39.5 L-15 -38.6 L-18 -37.8 Q-17 -32 -22 -32 Z" fill={TRUCK.blue} />
-        </g>
-        <circle cx={-19.6} cy={-40} r={0.6} fill={PAPER} />
-        {/* sparks: still a crash car */}
-        <path d="M-2 -55 L2 -59 M0 -50 L6 -53" fill="none" stroke={TRUCK.marigold} strokeWidth={1.8} strokeLinecap="round" />
-        {/* engine smoke */}
-        <circle cx={-30} cy={-59} r={3} fill="#d8d2c4" {...thin} opacity={0.85} />
-        <circle cx={-24} cy={-60} r={2.2} fill="#d8d2c4" {...thin} opacity={0.85} />
+        <path d="M46 -19 L52 -16 L47 -13.5 L54 -11 L49 -8 L44 -10 Z" fill="#9b9b9b" {...thin} />
+        {/* the oversized engine: a low cowl under the shrine, or tall with pipes */}
+        {ornament ? (
+          <path d="M-41 -31 L-41 -38 Q-41 -41 -37 -41 L-9 -41 Q-5 -41 -5 -38 L-5 -31 Z" fill="#c9c9c4" {...ink} />
+        ) : (
+          <>
+            <path d="M-36 -52 L-36 -56 M-28 -52 L-28 -57 M-20 -52 L-20 -57 M-12 -52 L-12 -56" fill="none" {...ink} />
+            <path d="M-40 -31 L-40 -44 Q-40 -52 -30 -52 L-14 -52 Q-6 -52 -6 -44 L-6 -31 Z" fill="#c9c9c4" {...ink} />
+            <path d="M-34 -46 L-12 -46 M-34 -40.5 L-12 -40.5" fill="none" {...thin} />
+          </>
+        )}
+        <Garland at={[[-39, -34], [-34, -32], [-28.5, -31], [-23, -30.6], [-17.5, -31], [-12, -32], [-7, -34]]} />
+        {ornament ? <g transform={`translate(-23 -41) scale(${0.245 * ornament} 0.245)`}><GaneshShrine /></g> : null}
         {/* driver */}
-        <circle cx={4} cy={-35} r={7} fill={TRUCK.teal} {...ink} />
+        <circle cx={4} cy={-35} r={7} fill={PAINT.orange} {...ink} />
         <rect x={4} y={-38} width={7} height={3.5} rx={1.5} fill={PAPER} {...thin} />
-        {/* marigold garlands: over the cowl and down the hood */}
-        <Garland at={[[-39, -32], [-35, -29.6], [-31, -28.4], [-27, -28], [-23, -28], [-19, -28], [-15, -28.4], [-11, -29.6], [-7, -32]]} />
-        <Garland at={[[12, -26.5], [16, -24], [20, -22.8]]} />
-        <Roundel x={-13} y={-17} n={s.number} />
-        <Lotus x={13} y={-9.5} scale={0.95} />
-        {/* lime and chillies on a string, hung off the nose for luck */}
-        <path d="M54 -13 L56.5 -10" stroke={K} strokeWidth={1.1} />
-        <path d="M56.5 -6 Q53 -4 53.6 -0.6 M56.5 -6 L56.7 -0.4 M56.5 -6 Q60 -4 59.4 -0.6" fill="none" stroke={TRUCK.green} strokeWidth={1.8} strokeLinecap="round" />
-        <circle cx={56.5} cy={-8} r={2.6} fill="#d9e021" stroke={K} strokeWidth={0.9} />
+        <Roundel x={-14} y={-18} n={s.number} />
       </g>
-      <Wheel x={-36} r={13} rim={TRUCK.marigold} spokes={4} />
-      <Wheel x={36} r={10} rim={TRUCK.marigold} spokes={4} />
+      <Wheel x={-36} r={13} rim={PAINT.marigold} />
+      <Wheel x={36} r={10} rim={PAINT.marigold} />
     </>
   );
 }
@@ -808,7 +835,7 @@ function GenericRacer({ spec }: { spec: VehicleSpec }) {
   );
 }
 
-const ART: Record<string, () => ReactElement> = {
+const ART: Record<string, (props: ArtProps) => ReactElement> = {
   "abhik-patel": CrashTestRocket,
   "tyler-kuiken": LuckyMinivan,
   "russell-cameron": ScrambleJet,
@@ -843,10 +870,10 @@ function WreckOverlay({ spec }: { spec: VehicleSpec }) {
   );
 }
 
-export function Vehicle({ ownerId, label, wrecked }: { ownerId: string; label?: string; wrecked?: boolean }): ReactElement {
+export function Vehicle({ ownerId, label, wrecked, ornament }: { ownerId: string; label?: string; wrecked?: boolean } & ArtProps): ReactElement {
   const spec = vehicleFor(ownerId, label);
   const Art = ART[ownerId];
-  const art: ReactNode = Art ? <Art /> : <GenericRacer spec={spec} />;
+  const art: ReactNode = Art ? <Art ornament={wrecked ? undefined : ornament} /> : <GenericRacer spec={spec} />;
   if (!wrecked) {
     return (
       <g className="pr-vehicle" data-owner={ownerId}>

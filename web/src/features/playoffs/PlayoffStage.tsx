@@ -421,7 +421,7 @@ function Side({ team, form, owner, mirror, won, onTeam, compact }: {
   return (
     <button type="button" className={`ps-side${mirror ? " is-right" : ""}${won ? " is-won" : ""}`} onClick={() => onTeam(team.owner_id)}>
       <svg className="ps-side-car" viewBox="-66 -70 132 76" aria-hidden="true">
-        <g transform={mirror ? "scale(-1 1)" : undefined}><Vehicle ownerId={team.owner_id} /></g>
+        <g transform={mirror ? "scale(-1 1)" : undefined}><Vehicle ownerId={team.owner_id} ornament={mirror ? -1 : 1} /></g>
       </svg>
       <span className="ps-side-name"><b>{team.seed}</b>{team.team_name}</span>
       <span className="ps-side-owner">{owner?.name ?? ""}{form.record ? ` · ${form.record}` : ""}{owner?.championships ? ` · ${owner.championships}× champ` : ""}</span>
