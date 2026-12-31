@@ -40,7 +40,7 @@ export const VEHICLES: Record<string, VehicleSpec> = {
     number: 88,
     body: "#f0b423",
     accent: "#8b1a1a",
-    blurb: "A fire-breathing wedge held together with duct tape, with an engine so large it has outgrown the hood and possibly the laws of physics.",
+    blurb: "A fire-breathing wedge painted like an Indian highway truck: lotus, peacock, marigolds and duct tape, with a lime-and-chilli charm that is clearly working overtime.",
   },
   "tyler-kuiken": {
     ownerId: "tyler-kuiken",
@@ -227,43 +227,101 @@ function Marks({ d }: { d: string }) {
 /* The twelve                                                                 */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Painted like an Indian highway truck: bright panels, lotus and peacock,
+ * marigold garlands, tassels, and a lime-and-chilli charm for luck. No
+ * lettering, because the playoff pages flip half the cars to face left.
+ */
+const TRUCK = { teal: "#128a86", pink: "#e0457b", green: "#3f9a4a", blue: "#2456a6", orange: "#ee7b1d", marigold: "#ffc93c" };
+
+/** A string of marigolds along the given points, orange and yellow by turns. */
+function Garland({ at, r = 2.1 }: { at: [number, number][]; r?: number }) {
+  return (
+    <g stroke={K} strokeWidth={0.7}>
+      {at.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? TRUCK.marigold : TRUCK.orange} />)}
+    </g>
+  );
+}
+
+function Lotus({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`} stroke={K} strokeWidth={0.9} strokeLinejoin="round">
+      <path d="M0 0 Q-10 0 -10 -6 Q-4 -6 0 0 Q4 -6 10 -6 Q10 0 0 0 Z" fill={TRUCK.pink} />
+      <path d="M0 0 Q-8 -4 -6 -10 Q-1 -7 0 0 Q1 -7 6 -10 Q8 -4 0 0 Z" fill="#f58cb0" />
+      <path d="M0 0 Q-4 -6 0 -12 Q4 -6 0 0 Z" fill={PAPER} />
+    </g>
+  );
+}
+
+function Tassel({ x, y, fill, length = 9 }: { x: number; y: number; fill: string; length?: number }) {
+  return (
+    <g>
+      <path d={`M${x} ${y} L${x} ${y + 3}`} stroke={K} strokeWidth={1.2} />
+      <path d={`M${x} ${y + 3} L${x + 2.6} ${y + length} L${x - 2.6} ${y + length} Z`} fill={fill} stroke={K} strokeWidth={0.9} strokeLinejoin="round" />
+      <circle cx={x} cy={y + 3} r={1.7} fill={TRUCK.marigold} stroke={K} strokeWidth={0.8} />
+    </g>
+  );
+}
+
 function CrashTestRocket() {
   const s = VEHICLES["abhik-patel"];
   return (
     <>
-      <Exhaust x={-57} y={-20} />
+      <Exhaust x={-57} y={-18} />
       <g className="pr-body">
-        {/* rear wing */}
-        <path d="M-50 -26 L-52 -42 M-42 -28 L-44 -42" fill="none" {...ink} />
-        <path d="M-60 -46 L-36 -44 L-38 -39 L-60 -41 Z" fill={s.accent} {...ink} />
+        {/* rear wing, shaped like a truck's painted crown board */}
+        <path d="M-51 -26 L-52 -40 M-44 -28 L-45 -40" fill="none" {...ink} />
+        <path d="M-61 -38 L-61 -46 Q-58 -53 -55 -48 Q-51 -58 -47 -48 Q-44 -53 -41 -46 L-41 -38 Z" fill={TRUCK.teal} {...thin} />
+        <path d="M-60.2 -41 L-41.8 -41" stroke={TRUCK.marigold} strokeWidth={2.6} />
+        <circle cx={-51} cy={-47.5} r={2.3} fill={TRUCK.pink} stroke={K} strokeWidth={0.8} />
+        <Tassel x={-58} y={-38} fill={TRUCK.green} />
         {/* tailpipe */}
-        <rect x={-58} y={-23} width={8} height={5} rx={1.5} fill="#7d7d7d" {...thin} />
-        {/* wedge body */}
-        <path d="M-54 -10 L-54 -24 Q-52 -30 -44 -31 L-8 -31 L14 -24 L48 -19 Q55 -17 54 -11 L50 -8 L-50 -8 Z" fill={s.body} {...ink} />
-        <path d="M-50 -16 L44 -14" fill="none" stroke={s.accent} strokeWidth={4} />
+        <rect x={-58} y={-21} width={8} height={5} rx={1.5} fill="#7d7d7d" {...thin} />
+        {/* wedge body: marigold on top, teal skirt with a scalloped edge */}
+        <path d="M-54 -10 L-54 -24 Q-52 -30 -44 -31 L-8 -31 L14 -25 L48 -20 Q55 -18 54 -11 L50 -7 L-50 -7 Z" fill={s.body} {...ink} />
+        <path d="M-53 -8 L-53 -15 Q-49 -19 -45 -15 Q-41 -19 -37 -15 Q-33 -19 -29 -15 Q-25 -19 -21 -15 Q-17 -19 -13 -15 Q-9 -19 -5 -15 Q-1 -19 3 -15 Q7 -19 11 -15 Q15 -19 19 -15 Q23 -19 27 -15 Q31 -19 35 -15 Q39 -19 43 -15 L49 -8 Z" fill={TRUCK.teal} {...thin} />
+        <path d="M-50 -9.5 L49 -9.5" stroke={TRUCK.pink} strokeWidth={3} />
+        <path d="M-50 -9.5 L49 -9.5" stroke={TRUCK.marigold} strokeWidth={1.6} strokeDasharray="0.1 4" strokeLinecap="round" />
         {/* crumpled nose */}
-        <path d="M46 -19 L52 -16 L47 -13.5 L54 -11 L49 -8 L44 -10 Z" fill="#9b9b9b" {...thin} />
-        <Marks d="M38 -20 L41 -16 L37 -13" />
+        <path d="M46 -19.5 L52 -16 L47 -13.5 L54 -11 L49 -8 L44 -10 Z" fill="#9b9b9b" {...thin} />
         {/* duct tape X */}
-        <path d="M24 -22 L34 -12 M34 -22 L24 -12" stroke="#a9a9a9" strokeWidth={4.5} strokeLinecap="butt" />
-        <path d="M24 -22 L34 -12 M34 -22 L24 -12" stroke={K} strokeWidth={0.8} />
-        {/* bulging engine */}
-        <path d="M-40 -31 L-40 -44 Q-40 -52 -30 -52 L-14 -52 Q-6 -52 -6 -44 L-6 -31 Z" fill="#c9c9c4" {...ink} />
+        <path d="M25 -23.5 L33 -14 M34 -22.5 L25 -14.5" stroke="#b9b9b9" strokeWidth={4} strokeLinecap="butt" />
+        <path d="M25 -23.5 L33 -14 M34 -22.5 L25 -14.5" stroke={K} strokeWidth={0.8} />
+        {/* the oversized engine, under a painted cowl with a peacock */}
         <path d="M-36 -52 L-36 -56 M-28 -52 L-28 -57 M-20 -52 L-20 -57 M-12 -52 L-12 -56" fill="none" {...ink} />
-        <path d="M-34 -46 L-12 -46 M-34 -40 L-12 -40 M-34 -35 L-12 -35" fill="none" {...thin} />
-        {/* stress crack and sparks */}
-        <path d="M-22 -52 L-25 -47 L-20 -44 L-24 -39" fill="none" stroke={RED} strokeWidth={1.8} />
-        <path d="M-4 -56 L0 -60 M-1 -52 L5 -55 M-44 -50 L-49 -55" fill="none" stroke={RED} strokeWidth={1.8} strokeLinecap="round" />
+        <path d="M-40 -31 L-40 -44 Q-40 -53 -30 -53 L-14 -53 Q-5 -53 -5 -44 L-5 -31 Z" fill={TRUCK.marigold} {...ink} />
+        <path d="M-37 -32 L-37 -43 Q-37 -50 -29 -50 L-15 -50 Q-8 -50 -8 -43 L-8 -32 Z" fill={TRUCK.pink} {...thin} />
+        <g stroke={K} strokeWidth={0.8} strokeLinejoin="round">
+          {[-68, -34, 0, 34, 68].map((turn) => (
+            <g key={turn} transform={`rotate(${turn} -22.5 -34)`}>
+              <path d="M-22.5 -34 Q-26.5 -44 -22.5 -48.5 Q-18.5 -44 -22.5 -34 Z" fill={TRUCK.green} />
+              <circle cx={-22.5} cy={-44.4} r={1.5} fill={TRUCK.marigold} />
+              <circle cx={-22.5} cy={-44.4} r={0.6} fill={TRUCK.blue} />
+            </g>
+          ))}
+          <path d="M-28 -32 Q-28 -38 -23.5 -38 Q-22.5 -42 -20 -42 Q-17.6 -41.6 -17.8 -39.5 L-15 -38.6 L-18 -37.8 Q-17 -32 -22 -32 Z" fill={TRUCK.blue} />
+        </g>
+        <circle cx={-19.6} cy={-40} r={0.6} fill={PAPER} />
+        {/* sparks: still a crash car */}
+        <path d="M-2 -55 L2 -59 M0 -50 L6 -53" fill="none" stroke={TRUCK.marigold} strokeWidth={1.8} strokeLinecap="round" />
         {/* engine smoke */}
         <circle cx={-30} cy={-59} r={3} fill="#d8d2c4" {...thin} opacity={0.85} />
         <circle cx={-24} cy={-60} r={2.2} fill="#d8d2c4" {...thin} opacity={0.85} />
         {/* driver */}
-        <circle cx={4} cy={-35} r={7} fill={s.accent} {...ink} />
+        <circle cx={4} cy={-35} r={7} fill={TRUCK.teal} {...ink} />
         <rect x={4} y={-38} width={7} height={3.5} rx={1.5} fill={PAPER} {...thin} />
-        <Roundel x={-18} y={-19} n={s.number} />
+        {/* marigold garlands: over the cowl and down the hood */}
+        <Garland at={[[-39, -32], [-35, -29.6], [-31, -28.4], [-27, -28], [-23, -28], [-19, -28], [-15, -28.4], [-11, -29.6], [-7, -32]]} />
+        <Garland at={[[12, -26.5], [16, -24], [20, -22.8]]} />
+        <Roundel x={-13} y={-17} n={s.number} />
+        <Lotus x={13} y={-9.5} scale={0.95} />
+        {/* lime and chillies on a string, hung off the nose for luck */}
+        <path d="M54 -13 L56.5 -10" stroke={K} strokeWidth={1.1} />
+        <path d="M56.5 -6 Q53 -4 53.6 -0.6 M56.5 -6 L56.7 -0.4 M56.5 -6 Q60 -4 59.4 -0.6" fill="none" stroke={TRUCK.green} strokeWidth={1.8} strokeLinecap="round" />
+        <circle cx={56.5} cy={-8} r={2.6} fill="#d9e021" stroke={K} strokeWidth={0.9} />
       </g>
-      <Wheel x={-36} r={13} />
-      <Wheel x={36} r={10} />
+      <Wheel x={-36} r={13} rim={TRUCK.marigold} spokes={4} />
+      <Wheel x={36} r={10} rim={TRUCK.marigold} spokes={4} />
     </>
   );
 }
