@@ -13,6 +13,7 @@ import { cleanName } from "../features/playoffRace/copy";
 import { useCurrent, useGameOfWeek, useSeason } from "../lib/data";
 import { bracketHeadline, buildFullBracket, postseasonRound } from "../lib/bracket.mjs";
 import { PlayoffStage } from "../features/playoffs/PlayoffStage";
+import { titleGame } from "../lib/titleFight.mjs";
 import { points } from "../lib/format";
 import { bySeason, coverSrc, mergeIssues, storedIssues, useIssues, weekLabel } from "../lib/recaps";
 import type { CurrentPayload, Meta } from "../lib/types";
@@ -86,7 +87,7 @@ export default function Home({ meta }: { meta: Meta }) {
     <div className="shell">
       {postseason ? (
         <PlayoffFront data={data} meta={meta} pick={pick?.pick?.matchup_id ?? null} fallback={hero}
-          share={<ShareButton title={`${meta.league.name} \u2014 the ${data.season} playoffs`} text={shareText(data, meta)} url={siteUrl} />} />
+          share={(text) => <ShareButton title={`${meta.league.name} \u2014 the ${data.season} playoffs`} text={text ?? shareText(data, meta)} url={siteUrl} />} />
       ) : hero}
 
       <EditableText id="home.announcement" fallback="" as="div" className="home-bulletin" />
@@ -248,13 +249,18 @@ export default function Home({ meta }: { meta: Meta }) {
 
 /** The playoffs as the front page. Loads the season file only once they're on. */
 function PlayoffFront({ data, meta, pick, fallback, share }: {
-  data: CurrentPayload; meta: Meta; pick: string | null; fallback: React.ReactNode; share: React.ReactNode;
+  data: CurrentPayload; meta: Meta; pick: string | null; fallback: React.ReactNode; share: (text: string | null) => React.ReactNode;
 }) {
   const payload = useSeason(data.season);
   const season = payload.state === "ready" ? payload.data : null;
   const bracket = useMemo(() => (season ? buildFullBracket(season) : null), [season]);
   if (!season || !bracket) return <>{fallback}</>;
   const round = bracket.currentRound;
+  // In championship week, share the title game instead of last week's scores.
+  const final = titleGame(bracket);
+  const finalText = !final ? null
+    : bracket.champion ? `${meta.league.name} ${data.season} champion: ${bracket.champion.team_name}\n${final.top.team_name} ${points(final.top.score, 2)}, ${final.bottom.team_name} ${points(final.bottom.score, 2)}`
+    : `${meta.league.name} ${data.season} championship, week ${final.week}\n${final.top.team_name} (${final.top.seed}) vs ${final.bottom.team_name} (${final.bottom.seed})`;
   return (
     <PlayoffStage
       bracket={bracket}
@@ -265,7 +271,7 @@ function PlayoffFront({ data, meta, pick, fallback, share }: {
       deck={<EditableText id="home.playoffs.intro" fallback="" as="p" className="poster-deck" />}
       actions={<>
         <Link to="/playoffs" className="pill pill-hot"><EditableText id="home.cta.fullbracket" fallback="Every game, week by week →" /></Link>
-        {share}
+        {share(finalText)}
       </>}
     />
   );

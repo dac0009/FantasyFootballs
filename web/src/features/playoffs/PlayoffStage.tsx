@@ -6,6 +6,8 @@ import { points } from "../../lib/format";
 import type { H2HRecord, OwnerIndexRow, SeasonPayload } from "../../lib/types";
 import { Vehicle } from "../playoffRace/vehicles";
 import { Trophy } from "../wrapped/objects";
+import { titleGame } from "../../lib/titleFight.mjs";
+import { TitleFight } from "./TitleFight";
 import "./stage.css";
 
 /**
@@ -33,6 +35,8 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
 }) {
   const rounds = bracket.rounds;
   const finalRound = rounds.length - 1;
+  // Once both finalists are known, the championship takes over the top.
+  const showdown = titleGame(bracket);
   const sideGames = useMemo<FullSlot[]>(() => {
     // Once the title is decided, keep showing the last week's other games.
     const week = bracket.currentWeek ?? bracket.titleWeek;
@@ -59,8 +63,9 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
 
   const firstPick = useMemo<Pick | null>(() => {
     if (bracket.champion) return { kind: "team", owner: bracket.champion.owner_id };
-    return weekGames.length ? { kind: "week" } : null;
-  }, [weekGames, bracket.champion]);
+    // The championship poster already is this week's face-off.
+    return weekGames.length && !showdown ? { kind: "week" } : null;
+  }, [weekGames, bracket.champion, showdown]);
 
   // Follow the default until the visitor picks something themselves.
   const [chosen, setChosen] = useState<Pick | null>(null);
@@ -92,12 +97,17 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
 
   return (
     <section className="ps" aria-labelledby="ps-title">
-      <div className="ps-head">
-        <p className="ps-kicker">{kicker}</p>
-        <h1 id="ps-title" className="ps-title">{title}</h1>
-        {deck}
-        {actions ? <div className="ps-actions">{actions}</div> : null}
-      </div>
+      {showdown ? (
+        <TitleFight game={showdown} bracket={bracket} season={season} kicker={kicker} actions={actions}
+          tape={<Tape a={formOf(season, showdown.top.owner_id)} b={formOf(season, showdown.bottom.owner_id)} />} />
+      ) : (
+        <div className="ps-head">
+          <p className="ps-kicker">{kicker}</p>
+          <h1 id="ps-title" className="ps-title">{title}</h1>
+          {deck}
+          {actions ? <div className="ps-actions">{actions}</div> : null}
+        </div>
+      )}
 
       <div className={`ps-board${road ? " is-spotlit" : ""}`} ref={boardRef} data-rounds={finalRound}>
         <svg className="ps-wires" aria-hidden="true" width="100%" height="100%">
@@ -128,7 +138,7 @@ export function PlayoffStage({ bracket, season, kicker, title, deck, actions, pi
       </div>
 
       <div className="ps-panel" aria-live="polite">
-        {pick && pick.kind !== "week" && weekGames.length ? (
+        {pick && pick.kind !== "week" && weekGames.length && !showdown ? (
           <button type="button" className="ps-back" onClick={() => setPick({ kind: "week" })}>
             ‹ Back to both {rounds.find((r) => r.week === bracket.currentWeek)?.name.toLowerCase() ?? "games"}
           </button>
