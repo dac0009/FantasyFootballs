@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "pipeline_version": "1.0.0",
-  "generated_at": "2026-12-27T20:06:31+00:00",
+  "generated_at": "2026-12-31T13:48:33+00:00",
   "source": "espn",
   "league": {
     "league_id": 61253603,
@@ -21,18 +21,18 @@
     2026
   ],
   "current_season": 2026,
-  "current_week": 15,
-  "upcoming_week": 16,
+  "current_week": 16,
+  "upcoming_week": 17,
   "counts": {
     "seasons": 8,
     "owners": 23,
-    "matchups": 822,
-    "completed_matchups": 802,
-    "team_weeks": 1604,
-    "roster_rows": 26253,
-    "players": 722,
+    "matchups": 828,
+    "completed_matchups": 808,
+    "team_weeks": 1616,
+    "roster_rows": 26449,
+    "players": 723,
     "draft_picks": 1568,
-    "transactions": 80,
+    "transactions": 21,
     "head_to_head_pairs": 185
   },
   "limitations": [
