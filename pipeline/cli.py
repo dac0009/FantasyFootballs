@@ -6,6 +6,7 @@
     python -m pipeline probe              # report what ESPN exposes per season
     python -m pipeline inspect            # summarise the published data/
     python -m pipeline wrapped            # rebuild Wrapped from data/ (no ESPN needed)
+    python -m pipeline title              # rebuild the title-game pick from data/ (no ESPN needed)
 """
 
 from __future__ import annotations
@@ -87,6 +88,21 @@ def cmd_wrapped(args: argparse.Namespace) -> int:
     path = data_dir / f"wrapped/{payload['season']}.json"
     size = write_json(path, payload)
     print(f"Wrote {path} ({size // 1024} KB) for {len(payload['owners'])} owners.")
+    return 0
+
+
+def cmd_title(args: argparse.Namespace) -> int:
+    from . import title_model
+    from .config import write_json
+
+    data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
+    payload = title_model.from_data_dir(data_dir)
+    write_json(data_dir / "title_prediction.json", payload)
+    if payload is None:
+        print("Both finalists aren't known yet, so there is no pick.")
+        return 0
+    for team in payload["teams"]:
+        print(f"{team['owner_id']}: {team['win_prob']:.0%}")
     return 0
 
 
@@ -329,6 +345,10 @@ def main(argv: list[str] | None = None) -> int:
     wrap = sub.add_parser("wrapped", help="rebuild Wrapped from the published data/")
     wrap.add_argument("--data-dir", help="data directory (default: data/)")
     wrap.set_defaults(func=cmd_wrapped)
+
+    title = sub.add_parser("title", help="rebuild the title-game pick from the published data/")
+    title.add_argument("--data-dir", help="data directory (default: data/)")
+    title.set_defaults(func=cmd_title)
 
     args = parser.parse_args(argv)
     logging.basicConfig(

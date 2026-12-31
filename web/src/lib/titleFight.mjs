@@ -64,12 +64,16 @@ export function titleStory({ titles, a, b, names, season }) {
   return out.join(' ');
 }
 
-/** Each finalist's highest-scoring starters in one week. */
-export function topStarters(roster, players, owner, week, count = 3) {
+/** The players who have scored the most as starters for `owner` this season. */
+export function topPlayers(roster, players, owner, count = 3) {
+  const totals = new Map();
+  for (const r of roster ?? []) {
+    if (r.owner_id === owner && r.started && r.points != null) totals.set(r.player_id, (totals.get(r.player_id) ?? 0) + r.points);
+  }
   const byId = new Map((players ?? []).map((p) => [p.player_id, p]));
-  return (roster ?? [])
-    .filter((r) => r.owner_id === owner && r.week === week && r.started && r.points != null && byId.has(r.player_id))
-    .sort((x, y) => y.points - x.points)
+  return [...totals]
+    .filter(([id]) => byId.has(id))
+    .sort((x, y) => y[1] - x[1])
     .slice(0, count)
-    .map((r) => ({ player: byId.get(r.player_id), points: r.points }));
+    .map(([id, points]) => ({ player: byId.get(id), points }));
 }

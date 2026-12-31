@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { EditableText } from "../../components/Editorial";
 import { PlayerFace, faceCss } from "../../components/PlayerFace";
 import type { BracketTeam, FullBracket } from "../../lib/bracket.mjs";
-import { useHeadToHead, useOwnerIndex, usePlayers, useRoster, useSeasonIndex, pairKey } from "../../lib/data";
+import { useHeadToHead, useOwnerIndex, usePlayers, useRoster, useSeasonIndex, useTitlePrediction, pairKey } from "../../lib/data";
 import { points } from "../../lib/format";
-import { callNames, pastTitles, titleStory, topStarters, type TitleGame } from "../../lib/titleFight.mjs";
-import type { SeasonPayload } from "../../lib/types";
+import { callNames, pastTitles, titleStory, topPlayers, type TitleGame } from "../../lib/titleFight.mjs";
+import type { SeasonPayload, TitlePrediction } from "../../lib/types";
 import { Vehicle, vehicleFor } from "../playoffRace/vehicles";
 import { Trophy } from "../wrapped/objects";
 import "./titleFight.css";
@@ -24,6 +24,7 @@ export function TitleFight({ game, bracket, season, kicker, actions, tape }: {
   const h2h = useHeadToHead();
   const roster = useRoster(bracket.season);
   const players = usePlayers();
+  const prediction = useTitlePrediction();
 
   const [a, b] = [game.top, game.bottom];
   const fullName = (t: BracketTeam) => (owners.state === "ready" ? owners.data.find((o) => o.owner_id === t.owner_id)?.name : null) ?? nameFromId(t.owner_id);
@@ -45,10 +46,9 @@ export function TitleFight({ game, bracket, season, kicker, actions, tape }: {
       ? titleStory({ titles, a: a.owner_id, b: b.owner_id, names, season: bracket.season })
       : "";
 
-  // The last week both played: the semifinals, then the final itself.
-  const starWeek = final ? bracket.titleWeek : bracket.titleWeek - 1;
-  const stars = [a, b].map((t) => roster.state === "ready" && players.state === "ready"
-    ? topStarters(roster.data, players.data, t.owner_id, starWeek) : []);
+  const best = [a, b].map((t) => roster.state === "ready" && players.state === "ready"
+    ? topPlayers(roster.data, players.data, t.owner_id) : []);
+  const pick = prediction.state === "ready" && prediction.data?.matchup_id === game.matchup_id ? prediction.data : null;
 
   return (
     <div className={`tf${final ? " is-final" : ""}`}>
@@ -107,31 +107,13 @@ export function TitleFight({ game, bracket, season, kicker, actions, tape }: {
           ) : null}
         </section>
 
-        {titles.length ? (
-          <section aria-label="Their titles">
-            <h2 className="tf-h">Their titles</h2>
-            <ol className="tf-titles-list">
-              {titles.map((t) => (
-                <li key={t.season}>
-                  <b>{t.season}</b>
-                  <span><strong>{nameOf(t.winner)}</strong>{t.loser ? ` beat ${t.rematch ? nameOf(t.loser) : t.loserName ?? "the field"}` : " won it"}
-                    {t.score ? <small>{points(t.score[0], 2)}–{points(t.score[1], 2)}</small> : null}</span>
-                </li>
-              ))}
-              <li className="is-now">
-                <b>{bracket.season}</b>
-                <span>{winner ? <><strong>{nameOf(winner.owner_id)}</strong> beat {nameOf(loser.owner_id)}<small>{points(winner.score, 2)}–{points(loser.score, 2)}</small></>
-                  : <strong>{names[0]} or {names[1]}</strong>}</span>
-              </li>
-            </ol>
-          </section>
-        ) : null}
+        {pick ? <ModelPick pick={pick} sides={[a, b]} names={names} winner={winner?.owner_id ?? null} /> : null}
 
-        {stars[0].length && stars[1].length ? (
-          <section aria-label={final ? "Top scorers in the final" : "Top scorers in the semifinals"}>
-            <h2 className="tf-h">{final ? "Stars of the final" : "Semifinal stars"}</h2>
+        {best[0].length && best[1].length ? (
+          <section aria-label="Best players this season">
+            <h2 className="tf-h">Best players</h2>
             <div className="tf-stars">
-              {stars.map((list, i) => (
+              {best.map((list, i) => (
                 <div key={names[i]}>
                   <p>{names[i]}</p>
                   <ul>
@@ -145,10 +127,41 @@ export function TitleFight({ game, bracket, season, kicker, actions, tape }: {
                 </div>
               ))}
             </div>
+            <p className="tf-note">Points scored in their starting lineup this season.</p>
           </section>
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** The pipeline's prediction (pipeline/title_model.py), locked before the title week. */
+function ModelPick({ pick, sides, names, winner }: {
+  pick: TitlePrediction; sides: [BracketTeam, BracketTeam]; names: [string, string]; winner: string | null;
+}) {
+  const teams = sides.map((t) => pick.teams.find((x) => x.owner_id === t.owner_id));
+  const [x, y] = teams;
+  if (!x || !y) return null;
+  const left = Math.round(x.win_prob * 100);
+  const chance = [left, 100 - left];
+  const fav = sides[0].owner_id === pick.favorite_owner_id ? 0 : 1;
+  return (
+    <section aria-label="Model prediction">
+      <h2 className="tf-h">The model's pick</h2>
+      <p className="tf-pick">{names[fav]} <b>by {Math.max(1, Math.round(pick.margin))}</b></p>
+      <div className="tf-odds" role="img" aria-label={`${names[0]} ${chance[0]}% to win, ${names[1]} ${chance[1]}%`}>
+        {sides.map((t, i) => {
+          const color = vehicleFor(t.owner_id).accent;
+          return <span key={t.owner_id} style={{ flexGrow: chance[i], background: color, color: inkOn(color) }}>{chance[i]}%</span>;
+        })}
+      </div>
+      <div className="tf-tape-names" aria-hidden="true"><span>{names[0]}</span><span>{names[1]}</span></div>
+      <p className="tf-note">
+        {winner ? `The model got this one ${winner === pick.favorite_owner_id ? "right" : "wrong"}. ` : ""}
+        Based on season scoring and the ESPN projection for each week {x.lineup_week} lineup ({points(x.lineup_projection, 1)} vs {points(y.lineup_projection, 1)}).
+        {pick.backtest.accuracy != null ? ` Tested on ${pick.backtest.games} past league games, its favorite won ${Math.round(pick.backtest.accuracy * 100)}%.` : ""}
+      </p>
+    </section>
   );
 }
 

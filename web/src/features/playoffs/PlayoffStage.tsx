@@ -341,8 +341,8 @@ function useWires(ref: React.RefObject<HTMLDivElement | null>, bracket: FullBrac
 /* ------------------------------------------------------------------ panels */
 
 interface Form {
-  avg: number | null; high: number | null; allPlay: string | null; allPlayPct: number | null;
-  last: { week: number; score: number; result: string }[]; lastAvg: number | null; record: string | null; seed: number | null;
+  avg: number | null; high: number | null; low: number | null; winPct: number | null; vsAvg: string | null; vsAvgPct: number | null;
+  last: { week: number; score: number; result: string }[]; record: string | null; seed: number | null;
 }
 
 function formOf(season: SeasonPayload, owner: string): Form {
@@ -351,11 +351,12 @@ function formOf(season: SeasonPayload, owner: string): Form {
   const last = series.slice(-3).map((w) => ({ week: w.week, score: w.score as number, result: w.result as string }));
   return {
     avg: row?.avg_score ?? null,
-    high: series.length ? Math.max(...series.map((w) => w.score as number)) : null,
-    allPlay: row?.all_play_record ?? null,
-    allPlayPct: row?.all_play_win_pct ?? null,
+    high: row?.high_score ?? null,
+    low: row?.low_score ?? null,
+    winPct: row?.win_pct ?? null,
+    vsAvg: row?.vs_avg_record ?? null,
+    vsAvgPct: row?.vs_avg_win_pct ?? null,
     last,
-    lastAvg: last.length ? last.reduce((t, w) => t + w.score, 0) / last.length : null,
     record: row?.record ?? null,
     seed: row?.playoff_seed ?? null,
   };
@@ -436,13 +437,14 @@ function Side({ team, form, owner, mirror, won, onTeam, compact }: {
   );
 }
 
-/** Tale of the tape: the same four numbers for both teams, the better one lit. */
+/** Tale of the tape: regular-season numbers for both teams, the better one lit. */
 function Tape({ a, b }: { a: Form; b: Form }) {
   const rows: [string, number | null, number | null, (v: number | null, f: Form) => string][] = [
-    ["Season average", a.avg, b.avg, (v) => points(v, 1)],
-    ["Last 3 games", a.lastAvg, b.lastAvg, (v) => points(v, 1)],
+    ["Regular season", a.winPct, b.winPct, (_, f) => f.record ?? "–"],
+    ["Vs league average", a.vsAvgPct, b.vsAvgPct, (_, f) => f.vsAvg ?? "–"],
+    ["Points per week", a.avg, b.avg, (v) => points(v, 1)],
     ["Best week", a.high, b.high, (v) => points(v, 1)],
-    ["All-play record", a.allPlayPct, b.allPlayPct, (_, f) => f.allPlay ?? "–"],
+    ["Worst week", a.low, b.low, (v) => points(v, 1)],
   ];
   return (
     <dl className="ps-tape">

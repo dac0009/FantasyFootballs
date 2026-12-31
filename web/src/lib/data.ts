@@ -15,6 +15,7 @@ import type {
   SeasonIndexRow,
   SeasonPayload,
   TeamWeek,
+  TitlePrediction,
   TradeValues,
 } from "./types";
 
@@ -145,6 +146,7 @@ export const paths = {
   draft: (year: number | string) => `drafts/${year}.json`,
   roster: (year: number | string) => `rosters/${year}.json`,
   tradeValues: "trade_values.json",
+  titlePrediction: "title_prediction.json",
 };
 
 export const useMeta = () => useData<Meta>(paths.meta);
@@ -165,6 +167,7 @@ export const useRoster = (year: number | string | null) =>
   useData<RosterRow[]>(year ? paths.roster(year) : null);
 export const usePlayers = () => useData<Player[]>(paths.players);
 export const useTradeValues = () => useData<TradeValues | null>(paths.tradeValues);
+export const useTitlePrediction = () => useData<TitlePrediction | null>(paths.titlePrediction);
 export const useMatchups = () => useData<Matchup[]>(paths.matchups);
 export const useTeamWeeks = () => useData<TeamWeek[]>(paths.teamWeeks);
 

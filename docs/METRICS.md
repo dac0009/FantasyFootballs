@@ -227,3 +227,17 @@ nudge, not a schedule-aware forecast.
 * Every shrinkage-games constant and clamp range is a documented, chosen-not-fitted free
   parameter — the same spirit as Rivalry Index's scale constants — designed so a thin sample
   pulls toward "we don't know yet" rather than toward a loud, confident number.
+
+## Title game prediction
+
+`pipeline/title_model.py` → `data/title_prediction.json`. Predicts the margin of the championship
+from two differences between the finalists: season scoring average (pulled toward the league
+average) and the ESPN projection for the lineup each started in its most recent week. The weights
+are fitted on every league game from Week 7 on, using only what was known before each game.
+
+**How good it is.** Predicting each season with a model fitted on the others, the favorite won
+about 60% of the time (the exact count is in `backtest`). It is a lean, not a lock.
+
+**Limitations.** ESPN does not give the pipeline projections for an unplayed week, so injuries and
+lineup changes since the semifinals are invisible to it. Nothing from the title week is used, so
+the pick does not move once the game starts.

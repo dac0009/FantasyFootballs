@@ -608,6 +608,17 @@ export interface Player {
   nfl_team: string | null;
 }
 
+/** data/title_prediction.json: null until both finalists are known. */
+export interface TitlePrediction {
+  season: number;
+  week: number;
+  matchup_id: string;
+  favorite_owner_id: string;
+  margin: number;
+  teams: { owner_id: string; win_prob: number; scoring_avg: number; lineup_projection: number; lineup_week: number }[];
+  backtest: { games: number; correct: number; accuracy: number | null };
+}
+
 export interface RosterRow {
   season: number;
   week: number;

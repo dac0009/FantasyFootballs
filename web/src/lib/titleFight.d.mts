@@ -16,4 +16,4 @@ export function titleGame(bracket: Bracket | null | undefined): TitleGame | null
 export function callNames(a: string, b: string): [string, string];
 export function pastTitles(seasons: SeasonIndexRow[] | null | undefined, a: string, b: string, current: number, h2h: H2HRecord | null | undefined): PastTitle[];
 export function titleStory(input: { titles: PastTitle[]; a: string; b: string; names: [string, string]; season: number }): string;
-export function topStarters(roster: RosterRow[] | null | undefined, players: Player[] | null | undefined, owner: string, week: number, count?: number): { player: Player; points: number }[];
+export function topPlayers(roster: RosterRow[] | null | undefined, players: Player[] | null | undefined, owner: string, count?: number): { player: Player; points: number }[];

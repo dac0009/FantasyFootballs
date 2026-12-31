@@ -27,7 +27,7 @@
 .tf-mid svg { filter: drop-shadow(4px 4px 0 var(--ink)); }
 .tf-mid b { margin-top: -.2rem; padding: .1rem .7rem .15rem; background: var(--ink); color: var(--mustard); font: 400 1.7rem/1.1 var(--font-poster); text-transform: uppercase; transform: skewX(-8deg); }
 
-.tf-below { display: grid; grid-template-columns: 1.1fr .9fr 1.2fr; gap: 1.6rem 2.4rem; padding: 1.5rem 1.4rem 1.6rem; border-bottom: 1px solid var(--ps-line); }
+.tf-below { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 1.6rem 2.4rem; padding: 1.5rem 1.4rem 1.6rem; border-bottom: 1px solid var(--ps-line); }
 .tf-below > section { min-width: 0; }
 .ps .tf-h { margin: 0 0 .7rem; font: 400 1.25rem/1 var(--font-poster); text-transform: uppercase; color: var(--mustard); }
 .tf-tape-names { display: flex; justify-content: space-between; font-size: .85rem; font-weight: 700; }
@@ -37,12 +37,11 @@
 .tf .ps-tape dd:last-child { text-align: right; }
 .tf-note { margin: .8rem 0 0; font-size: .88rem; line-height: 1.5; color: var(--ps-soft); }
 
-.tf-titles-list { list-style: none; margin: 0; padding: 0; }
-.tf-titles-list li { display: grid; grid-template-columns: 3.6rem 1fr; gap: .8rem; align-items: baseline; padding: .55rem 0; border-bottom: 1px solid var(--ps-line); font-size: .95rem; }
-.tf-titles-list li > b { font: 400 1.35rem/1 var(--font-poster); color: var(--ps-soft); }
-.tf-titles-list small { display: block; margin-top: .1rem; color: var(--ps-soft); font-size: .85rem; font-variant-numeric: tabular-nums; }
-.tf-titles-list li.is-now { border-bottom: 0; }
-.tf-titles-list li.is-now > b { color: var(--mustard); }
+.tf-pick { margin: 0 0 .7rem; font: 400 2rem/1 var(--font-poster); text-transform: uppercase; }
+.tf-pick b { font-weight: 400; color: var(--mustard); }
+.tf-odds { display: flex; height: 2.8rem; margin-bottom: .4rem; border: 2px solid var(--paper-light); }
+.tf-odds span { flex-basis: 0; min-width: 3.2rem; display: grid; align-items: center; padding: 0 .6rem; font: 400 1.35rem/1 var(--font-poster); font-variant-numeric: tabular-nums; }
+.tf-odds span:last-child { text-align: right; }
 
 .tf-stars { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
 .tf-stars p { margin: 0 0 .3rem; font-size: .85rem; font-weight: 700; }

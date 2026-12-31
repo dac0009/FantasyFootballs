@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildBracket } from '../src/lib/bracket.mjs';
-import { callNames, pastTitles, titleGame, titleStory, topStarters } from '../src/lib/titleFight.mjs';
+import { callNames, pastTitles, titleGame, titleStory, topPlayers } from '../src/lib/titleFight.mjs';
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../../data/${p}`, import.meta.url), 'utf8'));
 const seasons = read('seasons.json');
@@ -43,7 +43,7 @@ test('stories for other finals', () => {
   assert.equal(tell([t(2028, 'a', 'z'), t(2029, 'a', 'b')]), 'Ann is the defending champion. Ann is playing for a third title, Bo for a first.');
 });
 
-test('names and top starters', () => {
+test('names and best players', () => {
   assert.deepEqual(callNames('Tyler Kuiken', 'Abhik Patel'), ['Tyler', 'Abhik']);
   assert.deepEqual(callNames('Dylan Williams', 'Dylan Turner'), ['Dylan Williams', 'Dylan Turner']);
   const roster = [
@@ -51,6 +51,15 @@ test('names and top starters', () => {
     { owner_id: 'a', week: 16, player_id: 3, started: true, points: 22 }, { owner_id: 'a', week: 15, player_id: 1, started: true, points: 50 },
   ];
   const players = [1, 2, 3].map((player_id) => ({ player_id, name: `P${player_id}` }));
-  assert.deepEqual(topStarters(roster, players, 'a', 16).map((x) => [x.player.name, x.points]), [['P3', 22], ['P1', 9]]);
-  assert.deepEqual(topStarters(null, null, 'a', 16), []);
+  assert.deepEqual(topPlayers(roster, players, 'a').map((x) => [x.player.name, x.points]), [['P1', 59], ['P3', 22]]);
+  assert.deepEqual(topPlayers(null, null, 'a'), []);
+});
+
+test('the published pick is for the real title game and adds up', () => {
+  const pick = read('title_prediction.json');
+  if (!pick) return; // before both finalists are known
+  const game = titleGame(buildBracket(read(`seasons/${pick.season}.json`)));
+  assert.equal(pick.matchup_id, game.matchup_id);
+  assert.deepEqual(pick.teams.map((t) => t.owner_id).sort(), [game.top.owner_id, game.bottom.owner_id].sort());
+  assert.ok(Math.abs(pick.teams[0].win_prob + pick.teams[1].win_prob - 1) < 0.0011);
 });

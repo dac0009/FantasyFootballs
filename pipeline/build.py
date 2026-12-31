@@ -21,6 +21,7 @@ from . import (
     player_weeks,
     playoffs,
     records,
+    title_model,
     trade_value,
     transform,
     wrapped,
@@ -302,7 +303,21 @@ def assemble(dataset: dict) -> dict:
         "source": dataset.get("source", "espn"),
     }
     result["wrapped"] = _build_wrapped(result)
+    result["title_prediction"] = _build_title_prediction(result)
     return result
+
+
+def _build_title_prediction(assembled: dict) -> dict | None:
+    """The title-game pick, once both finalists are known. Never blocks a refresh."""
+    try:
+        payload = title_model.from_assembled(assembled)
+        if payload is not None:
+            json.dumps(payload, allow_nan=False)
+        return payload
+    except Exception:  # noqa: BLE001 - a broken extra must not stop the weekly data
+        log.exception("The title prediction could not be built; publishing everything else")
+        assembled["limitations"].append("The title prediction could not be built this refresh.")
+        return None
 
 
 def _build_wrapped(assembled: dict) -> dict | None:
@@ -578,6 +593,7 @@ def publish(assembled: dict, data_dir: Path | None = None, *, allow_shrink: bool
     emit("game_of_week.json", assembled["game_of_week"])
     emit("players.json", list(assembled["players"].values()))
     emit("trade_values.json", assembled["trade_values"])
+    emit("title_prediction.json", assembled.get("title_prediction"))
     if assembled.get("wrapped"):
         emit(f"wrapped/{assembled['wrapped']['season']}.json", assembled["wrapped"])
 
